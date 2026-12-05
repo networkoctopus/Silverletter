@@ -1,17 +1,18 @@
 # CS4208 Weegee driver integration
 
-Status: default MacBook9,1 audio driver on the `testing` branch, at the user's
-request; **not physically validated on Silverletter yet**. It replaces the
-existing leifliddy driver and its stereo soft-volume policy. The previous
+Status: default MacBook9,1 audio driver. Internal speakers, internal microphone,
+wired headphone output, jack switching and deep suspend/resume have been
+verified on physical hardware with the original 7.2 integration. It replaces
+the leifliddy driver and its stereo soft-volume policy. The previous
 `cs4208-resume-order-v1` candidate did not restore speakers after deep sleep;
 this candidate replaces it rather than stacking more patches on it.
 
 ## Source and scope
 
 - Driver: <https://github.com/Weegee/macbook91-cs4208-pub>
-- Pinned commit: `0c7cc3c7c05d97911fd400af1d48a6ebb4b55570`
-- Upstream version: `20261021.01`
-- Silverletter marker: `weegee-20261021.01-v1`
+- Pinned commit: `3a404c2a89edc7a16c431419b6f0bdd508db358f`
+- Upstream version: `20261119.01`
+- Silverletter marker: `weegee-20261119.01-v1`
 
 The driver gates its new path on MacBook9,1 DMI and matching CS4208 codec
 identity. It explicitly programs the speaker converter's separate channel-count
@@ -28,9 +29,9 @@ the resulting empty route displayed `macbook91-output-speaker`, type Unknown,
 priority 0. The corrected reference loads the upstream path's stock translated
 `Speakers` description, speaker type and priority 100. The path contents and
 kernel driver are unchanged. Because the previously skipped path also contains
-hardware mixer settings, retest low-volume playback, attenuation, headphone
-hotplug and suspend/resume after deploying this correction; this is not merely
-a cosmetic node-name override.
+hardware mixer settings, this is not merely a cosmetic node-name override.
+The corrected label and speaker/internal-microphone playback/capture and jack
+switching before and after suspend have been verified on physical hardware.
 
 Default output selection is left to WirePlumber, which stores user selections
 and history. This driver's internal node is named `analog-surround-40` rather
@@ -41,11 +42,13 @@ internal default at every login, clear all user state, disable network outputs,
 or embed any soundbar/network identifiers in the image to work around that.
 
 The upstream maintainer reports repeated successful deep sleeps on this model.
-Those results are **not proof on our host**. Our earlier unsuccessful Boot Camp
-replay also wrote the converter channel-count register, so that register alone
-is not a confirmed explanation here. Latest release hardware results are
-carried forward from code-identical earlier releases, not a fresh hardware run.
-Headset-call and HDMI behavior are not fully validated upstream.
+Our own hardware results are separate from those reports. Our earlier
+unsuccessful Boot Camp replay also wrote the converter channel-count register,
+so that register alone is not a confirmed explanation here. The original
+release's upstream hardware results were carried forward from code-identical
+earlier releases, not a fresh hardware run.
+Wired headset microphones are not detected: the internal microphone is used.
+HDMI behavior is not covered by our hardware checks.
 
 We build directly, without DKMS, against the exact image kernel-devel package.
 `prepare-weegee.sh` supplies upstream's assembler an offline cache extracted
@@ -57,7 +60,7 @@ the kernel.org release, rather than the driver's older bundled snapshot; Fedora
 patches are not separately reconstructed. Upstream's existing lock entries
 remain enforced, and its patches apply with zero fuzz. New tag hashes are
 recorded in the disposable build checkout, anchored by the archive checksum.
-Only the reviewed 6.18 and 7.2 series are accepted; another series fails closed
+Only the reviewed 6.18, 7.2 and 7.3 series are accepted; another series fails closed
 until reviewed. Exact-kernel assembly is a Silverletter adaptation, so upstream
 hardware results cannot establish its behavior either.
 
@@ -66,7 +69,10 @@ kernel-argument change is installed. The unproven `a1534_amp` programming path
 remains off by default; do not enable it. The separate instant wake from
 open-lid deep sleep is not claimed fixed. MacBookAir and Asahi builds are unchanged.
 
-## Local validation (2026-10-25)
+## Original integration validation (2026-10-25)
+
+The following build results refer to version 20261021.01, previously pinned at
+`0c7cc3c7c05d97911fd400af1d48a6ebb4b55570`.
 
 - Exact-release source assembly and private-header byte comparisons passed for
   Linux 7.2.11; source manifests and vendored-sequence checksums passed.
@@ -83,9 +89,41 @@ open-lid deep sleep is not claimed fixed. MacBookAir and Asahi builds are unchan
   blocked**. The blocked checks require kernel build headers in that test
   container, Arch packaging facilities/artifacts, or physical hardware. This
   is not a complete upstream release qualification.
-- No full candidate bootc image has been built here, and no candidate module
-  has been loaded on the host. Initramfs/image validation and audible
-  suspend/resume behavior remain pending.
+- The published bootc image was subsequently booted on physical hardware.
+  Speakers, volume control, internal microphone and headphone plug/unplug work
+  before and after deep suspend/resume. Volume-key feedback was intermittently
+  silent but could not be reproduced consistently; no workaround is installed.
+
+## Kernel 7.3 refresh (2026-12-05)
+
+The Fedora 44 base now uses 7.3.6. Upstream 20261119.01 includes a MacBook9,1
+fixup override needed because Linux 7.3 otherwise selects a MacBook Air quirk
+that disables speaker pin 0x1d. It also cleans both playback converters before
+restoring routing after a jack event. We retain the ACP path-reference fix.
+The initialization sequence is unchanged, and amplifier programming stays off.
+Upstream's updated `hw.runtime_20261119_01` record reports audio verification
+on CachyOS 7.3, but explicitly excludes suspend from that test; some accompanying
+release notes still describe the earlier compile-only state. That report is
+not a suspend/resume result for our Fedora image.
+
+Local verification of this refresh:
+
+- Offline source assembly, manifests, exact private-header comparisons, model
+  guards and ACP patch checks passed for 7.3.6 and 7.2.11.
+- Compilation and installation in a disposable container passed against Fedora
+  `7.3.6-200.fc44.x86_64`, with matching stock vermagic, expected source markers
+  and module version `20261119.01+09449165b5d1abfd`. The ACP reference and removal
+  of the old policy were checked. The compiler reported a GCC package-revision
+  difference (same 16.2.1 compiler family); optional BTF was skipped without
+  vmlinux/pahole. No candidate module was loaded on the host.
+- ShellCheck, shell syntax, hardware gating and workflow YAML checks passed.
+- The upstream suite with its released source assembly reported 324 passed,
+  0 failed and 15 blocked in an unprivileged container. Hardware, missing build
+  environment and packaging/artifact gates remain outside that run's coverage.
+
+Recheck speakers, volume, microphone, headphone hotplug and deep suspend/resume
+on the refreshed image before promoting it to `main`; the earlier successful
+hardware checks do not establish that the newer kernel has no regressions.
 
 ## Build and identify
 
@@ -107,9 +145,9 @@ After booting the candidate (not by live-loading it):
 
 ```sh
 modinfo -F silverletter_audio_fix snd_hda_codec_cs420x
-# weegee-20261021.01-v1
+# weegee-20261119.01-v1
 modinfo -F silverletter_audio_source snd_hda_codec_cs420x
-# 0c7cc3c7c05d97911fd400af1d48a6ebb4b55570
+# 3a404c2a89edc7a16c431419b6f0bdd508db358f
 cat /sys/module/snd_hda_codec_cs420x/version
 cat /sys/module/snd_hda_codec_cs420x/parameters/a1534_amp
 # N
@@ -156,8 +194,8 @@ reboot/shutdown. Record failures honestly; successful compilation is not a fix.
 ```sh
 bash tests/test-hardware-gating.sh
 bash tests/test-cs4208-driver.sh /path/to/pinned/checkout \
-  /path/to/linux-7.2.11.tar.xz /path/to/sha256sums.asc \
-  7.2.11-200.fc44.x86_64
+  /path/to/linux-7.3.6.tar.xz /path/to/sha256sums.asc \
+  7.3.6-200.fc44.x86_64
 ```
 
 These checks use disposable source copies and never access audio hardware.

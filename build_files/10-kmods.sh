@@ -75,7 +75,7 @@ if [[ "$HARDWARE_PROFILE" == "macbook9" ]]; then
     dnf5 install -y patch elfutils-libelf-devel openssl-devel
     pinned_clone \
         https://github.com/Weegee/macbook91-cs4208-pub.git \
-        0c7cc3c7c05d97911fd400af1d48a6ebb4b55570 \
+        3a404c2a89edc7a16c431419b6f0bdd508db358f \
         /tmp/macbook91-cs4208
     bash /ctx/audio/build-weegee.sh /tmp/macbook91-cs4208 "$KERNEL_VERSION"
     rm -rf /tmp/macbook91-cs4208

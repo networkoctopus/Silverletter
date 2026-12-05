@@ -5,11 +5,11 @@ repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source_tree=${1:?usage: test-cs4208-driver.sh pinned-checkout kernel.tar.xz sha256sums [kernel-release]}
 archive=$(realpath "${2:?kernel source archive is required}")
 checksums=${3:?kernel.org sha256sums file is required}
-kernel_version=${4:-7.2.11-200.fc44.x86_64}
+kernel_version=${4:-7.3.6-200.fc44.x86_64}
 source_version=${kernel_version%%-*}
 series=${source_version%.*}
 [[ "$source_version" =~ ^[0-9]+\.[0-9]+$ ]] && series=$source_version
-test "$(git -C "$source_tree" rev-parse HEAD)" = 0c7cc3c7c05d97911fd400af1d48a6ebb4b55570
+test "$(git -C "$source_tree" rev-parse HEAD)" = 3a404c2a89edc7a16c431419b6f0bdd508db358f
 expected=$(awk -v archive="${archive##*/}" '$2 == archive { print $1 }' "$checksums")
 [[ "$expected" =~ ^[[:xdigit:]]{64}$ ]]
 [[ "$(sha256sum "$archive" | cut -d' ' -f1)" == "$expected" ]]
@@ -28,7 +28,7 @@ for profile in macbookair7 asahi unknown; do
     refuses env SILVERLETTER_HARDWARE_PROFILE="$profile" \
         bash "$repo_root/build_files/audio/build-weegee.sh" /nonexistent invalid
 done
-for unsupported in 6.19.1-test 7.3.1-test invalid; do
+for unsupported in 6.19.1-test 7.4.1-test invalid; do
     refuses env SILVERLETTER_HARDWARE_PROFILE=macbook9 \
         bash "$repo_root/build_files/audio/build-weegee.sh" /nonexistent "$unsupported"
     refuses bash "$repo_root/build_files/audio/prepare-weegee.sh" "$work/source" "$unsupported" /nonexistent
@@ -39,7 +39,8 @@ module=$work/source/src/cs420x-a1534
 [[ "$(<"$module/kheaders/KERNEL-SERIES")" == "$series" ]]
 (cd "$module" && sha256sum --check UPSTREAM.sha256)
 (cd "$module/vendored" && sha256sum --check PROVENANCE.sha256)
-grep -q 'weegee-20261021.01-v1' "$module/$series/cs420x.c"
+grep -q 'weegee-20261119.01-v1' "$module/$series/cs420x.c"
+grep -q 'codec->fixup_id = CS4208_GPIO0;' "$module/$series/cs420x.c"
 grep -q "tag v$source_version" "$module/UPSTREAM.lock"
 grep -q 'AC_VERB_SET_CVT_CHAN_COUNT' "$module/a1534_pcm.h"
 grep -q 'channels_min = 4' "$module/a1534_pcm.h"
@@ -89,6 +90,8 @@ cmp "$module/contrib/acp/macbook91-output-speaker.conf" "$work/acp/macbook91-out
 patch --batch --reverse --fuzz=0 -p1 -d "$work/acp" \
     < "$repo_root/build_files/audio/acp-path-reference.patch"
 cmp "$module/contrib/acp/macbook91-cs4208.conf" "$work/acp/macbook91-cs4208.conf"
+# Literal source-code match, not a command to expand in this test shell.
+# shellcheck disable=SC2016
 grep -Fq 'bash /ctx/audio/build-weegee.sh /tmp/macbook91-cs4208 "$KERNEL_VERSION"' "$repo_root/build_files/10-kmods.sh"
 for file in Containerfile Containerfile.macbook9 .github/workflows/build.yml \
     build_files/10-kmods.sh build_files/95-hardware-validate.sh build_files/audio/build-weegee.sh; do

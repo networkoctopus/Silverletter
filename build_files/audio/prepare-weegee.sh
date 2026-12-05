@@ -5,10 +5,10 @@ set -euo pipefail
 source_tree=${1:?pinned driver checkout is required}
 kernel_version=${2:?kernel release is required}
 archive=${3:?verified kernel.org source archive is required}
-test "$(git -C "$source_tree" rev-parse HEAD)" = 0c7cc3c7c05d97911fd400af1d48a6ebb4b55570
+test "$(git -C "$source_tree" rev-parse HEAD)" = 3a404c2a89edc7a16c431419b6f0bdd508db358f
 source_tree=$(cd "$source_tree" && pwd)
 source_version=${kernel_version%%-*}
-[[ "$source_version" =~ ^(6\.18|7\.2)(\.[0-9]+)?$ ]] || {
+[[ "$source_version" =~ ^(6\.18|7\.2|7\.3)(\.[0-9]+)?$ ]] || {
     echo "CS4208 candidate has not been reviewed for kernel $kernel_version" >&2
     exit 1
 }
@@ -43,7 +43,7 @@ bash "$source_tree/packaging/fetch-upstream.sh" \
 
 # These identify the candidate on disk; upstream's MODULE_VERSION/source ID
 # also hashes this addition into the module's runtime identity.
-printf '\nMODULE_INFO(silverletter_audio_fix, "weegee-20261021.01-v1");\n' \
+printf '\nMODULE_INFO(silverletter_audio_fix, "weegee-20261119.01-v1");\n' \
     >> "$source_tree/src/cs420x-a1534/$series/cs420x.c"
-printf 'MODULE_INFO(silverletter_audio_source, "0c7cc3c7c05d97911fd400af1d48a6ebb4b55570");\n' \
+printf 'MODULE_INFO(silverletter_audio_source, "3a404c2a89edc7a16c431419b6f0bdd508db358f");\n' \
     >> "$source_tree/src/cs420x-a1534/$series/cs420x.c"

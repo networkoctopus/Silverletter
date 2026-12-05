@@ -6,7 +6,7 @@ set -euo pipefail
 source_tree=${1:?pinned driver checkout is required}
 kernel_version=${2:?image kernel release is required}
 source_version=${kernel_version%%-*}
-[[ "$source_version" =~ ^(6\.18|7\.2)(\.[0-9]+)?$ ]] || {
+[[ "$source_version" =~ ^(6\.18|7\.2|7\.3)(\.[0-9]+)?$ ]] || {
     echo "CS4208 candidate has not been reviewed for kernel $kernel_version" >&2
     exit 1
 }
@@ -16,7 +16,7 @@ kernel_build=/usr/src/kernels/$kernel_version
 stock_vermagic=$(modinfo -k "$kernel_version" -F vermagic snd_hda_codec_cs420x)
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source_tree=$(cd "$source_tree" && pwd)
-test "$(git -C "$source_tree" rev-parse HEAD)" = 0c7cc3c7c05d97911fd400af1d48a6ebb4b55570
+test "$(git -C "$source_tree" rev-parse HEAD)" = 3a404c2a89edc7a16c431419b6f0bdd508db358f
 
 # Share the existing Bluetooth builder's verified kernel source cache. Both
 # builders verify checksums on every use, even for a previously cached archive.
@@ -40,12 +40,12 @@ bash "$script_dir/prepare-weegee.sh" "$source_tree" "$kernel_version" "$cache/$a
 
 module_tree=$source_tree/src/cs420x-a1534
 version=$(<"$source_tree/VERSION")
-test "$version" = 20261021.01
+test "$version" = 20261119.01
 make -C "$module_tree" KDIR="$kernel_build" PKGVER="$version" -j2
 module=$module_tree/snd-hda-codec-cs420x.ko
 [[ "$(modinfo -F vermagic "$module")" == "$stock_vermagic" ]]
-[[ "$(modinfo -F silverletter_audio_fix "$module")" == weegee-20261021.01-v1 ]]
-[[ "$(modinfo -F silverletter_audio_source "$module")" == 0c7cc3c7c05d97911fd400af1d48a6ebb4b55570 ]]
+[[ "$(modinfo -F silverletter_audio_fix "$module")" == weegee-20261119.01-v1 ]]
+[[ "$(modinfo -F silverletter_audio_source "$module")" == 3a404c2a89edc7a16c431419b6f0bdd508db358f ]]
 [[ "$(modinfo -F version "$module")" == "$version+"* ]]
 install -Dm644 "$module" "/usr/lib/modules/$kernel_version/updates/snd-hda-codec-cs420x.ko"
 depmod -a "$kernel_version"

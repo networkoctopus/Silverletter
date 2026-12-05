@@ -14,7 +14,8 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## What's in this image - credits to the maintainers of these projects
 
 - A mostly stock Fedora Silverblue experience using Universal Blue's [`silverblue-main`](https://github.com/ublue-os/main) base image
-- Broadcom Wi-Fi from [Universal Blue akmods](https://github.com/ublue-os/akmods), plus the [FaceTime HD driver](https://github.com/patjak/facetimehd) and [firmware extractor](https://github.com/patjak/facetimehd-firmware)
+- MacBook Air Broadcom Wi-Fi from [Universal Blue akmods](https://github.com/ublue-os/akmods); Intel Mac camera support from the [FaceTime HD driver](https://github.com/patjak/facetimehd) and [firmware extractor](https://github.com/patjak/facetimehd-firmware)
+- The MacBook9,1 image uses Fedora's in-tree Broadcom Wi-Fi driver and a pinned [Weegee CS4208 audio driver](https://github.com/Weegee/macbook91-cs4208-pub), with initialization code inherited from [leifliddy's MacBook audio driver](https://github.com/leifliddy/macbook12-audio-driver).
 - Thunderbolt power tuning*, PCIe ASPM tuning, firmware compatibility tweaks, [PowerTOP](https://github.com/fenrus75/powertop) tuning, Wi-Fi power saving enable by default
 - A smaller, hardware-focused initramfs that reduced boot time from ~40 to ~25 seconds on my machine. The initramfs in [`silverblue-main`](https://github.com/ublue-os/main) is ~230MB+ whereas this image's initramfs is ~75MB. Since updates occur on restart, I figured the faster boot was worth pursuing.
 - [mbpfan](https://github.com/linux-on-mac/mbpfan) for MacBook fan control
@@ -41,6 +42,14 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 | 11-inch MacBook Air, Early 2015 (`MacBookAir7,1`) | `ghcr.io/networkoctopus/silverletter:latest` |
 | 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9:latest` |
 | Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:testing` |
+
+On MacBook9,1, internal speakers, internal microphone, wired headphone output,
+headphone plug/unplug switching and deep suspend/resume have been verified on
+physical hardware. The internal audio uses four channels (two stereo pairs)
+and software volume control. Wired headset microphones are not detected; the
+internal microphone remains in use. See the [audio integration notes](docs/cs4208-resume-test.md)
+for source pins and kernel compatibility. HDMI audio and USB-C display output
+are not covered by this audio validation.
 
 ### Candidates (not tested)
 
@@ -89,10 +98,23 @@ If you already run a bootc-managed system, inspect its current state first:
 sudo bootc status
 ```
 
-Then switch to Silverletter and reboot into the new deployment:
+Select the image for your hardware. For MacBookAir7,1:
 
 ```bash
 sudo bootc switch ghcr.io/networkoctopus/silverletter:latest
+```
+
+For MacBook9,1, including a switch from its `testing` tag:
+
+```bash
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:latest
+```
+
+Do not use the Air image on MacBook9,1. After the appropriate switch, check the
+staged deployment and reboot:
+
+```bash
+sudo bootc status
 sudo systemctl reboot
 ```
 
@@ -120,7 +142,9 @@ Note: GitHub requires you to be signed in to download workflow artifacts.
 
 ## Updating
 
-The `latest` image is rebuilt after pushes and **twice weekly**, every Wednesday and Sunday. 
+The two Intel `latest` images are built in the same workflow after code pushes
+to `main` and **twice weekly**, every Wednesday and Sunday. Each image publishes
+independently; confirm the job for your hardware succeeds before switching.
 
 `uupd` checks for and stages system and Flatpak updates automatically. The panel indicator shows update activity and tells you when a reboot is needed to enter the staged deployment. GNOME Software updates are disabled because `uupd` handles them.
 

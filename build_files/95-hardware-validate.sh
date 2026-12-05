@@ -40,9 +40,9 @@ case "$profile" in
         test "$(modinfo -k "$kernel_version" -n snd_hda_codec_cs420x)" = \
             "/lib/modules/${kernel_version}/updates/snd-hda-codec-cs420x.ko"
         test "$(modinfo -k "$kernel_version" -F silverletter_audio_fix snd_hda_codec_cs420x)" = \
-            weegee-20261021.01-v1
+            weegee-20261119.01-v1
         test "$(modinfo -k "$kernel_version" -F silverletter_audio_source snd_hda_codec_cs420x)" = \
-            0c7cc3c7c05d97911fd400af1d48a6ebb4b55570
+            3a404c2a89edc7a16c431419b6f0bdd508db358f
         test ! -e /usr/share/wireplumber/wireplumber.conf.d/51-macbook-cs4208-softvol.conf
         test -s /usr/share/wireplumber/wireplumber.conf.d/51-macbook91-cs4208.conf
         test -s /usr/share/macbook91-cs4208/acp/macbook91-cs4208.conf

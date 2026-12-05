@@ -39,7 +39,13 @@ are explicitly removed without autoremove. Each build records its pinned base
 reference and original package inventory in `/usr/share/silverletter/`.
 Images are repacked with the stock `rpm-ostree compose build-chunked-oci`
 command, format 2, its default layer limit, and ordinary gzip compression.
-The separate `zstd:chunked` comparison remains a follow-up; see [roadmap.md](roadmap.md).
+For the `zstd:chunked` comparison, run the same workflow on `slim-images`, select
+your variant, enable publishing, and use tag **`slim-testing-zstd`**. That tag
+selects conversion of the already-published `slim-testing` image by immutable
+digest, preserving its original revision and configuration. It skips OS
+compilation and rechunking. The Actions summary compares compressed sizes and
+records both digests; publication is verified before signing. See
+[roadmap.md](roadmap.md) for client checks and deployment testing.
 
 Optional MacTahoe/WhiteSur themes, icons, cursors and Firefox styling are now
 downloaded by **Silverletter Setup** when selected. Downloads use pinned

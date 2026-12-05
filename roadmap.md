@@ -5,8 +5,8 @@ recorded below; deployment checks remain open until tested after boot.
 
 ## Next project: slimmer additions and standard image chunking
 
-Status: **local MacBook9,1 build, repacking, and inspection passed; GitHub
-Ubuntu import fix awaits a new workflow run**. Work starts from `f5b0bdb`
+Status: **gzip build published and booted successfully on MacBook9,1;
+GitHub-only zstd:chunked comparison machinery prepared**. Work starts from `f5b0bdb`
 on branch `slim-images`. Keep implementation in small, separately testable
 commits, with the same shared behavior for all image variants.
 
@@ -123,6 +123,42 @@ files hidden in older image layers.
   [unified-storage work](https://github.com/bootc-dev/bootc/issues/20) remains
   open; do not assume Podman pull optimizations automatically apply to bootc.
 
+The existing **Build container image** workflow now selects a compression-only
+comparison when its manual tag starts with `slim-testing-zstd`. Use branch
+`slim-images`, variant `macbook9`, publish enabled, and tag
+`slim-testing-zstd`. The ordinary `slim-testing` tag continues building gzip.
+
+The comparison resolves the published variant's `slim-testing` tag to an
+immutable registry digest, pulls that image, and skips base resolution, OS
+compilation, and native rechunking. It preserves the source image's labels and
+configuration, including its original source revision. Stock publication flags
+select OCI and `zstd:chunked`, force the requested compression, and leave the
+compression level at its default. No local image build or recompression is
+needed for this phase. With publishing disabled, the comparison instead writes
+an OCI layout on the GitHub runner and performs the same compression/content
+checks, without creating a registry tag.
+
+Before signing the final registry digest, verification checks every layer's
+media type and zstd chunk annotations, the unchanged image config digest
+(covering runtime settings and uncompressed layer identities), layer count,
+and `ostree.components` packing annotations. The Actions summary records the
+gzip source digest, comparison digest, compressed layer sizes, and size delta.
+Only lightweight Python/manifest and workflow syntax checks were run locally;
+the actual conversion and registry-format validation run on GitHub.
+
+After a successful published comparison, the MacBook9,1 switch command is:
+
+```sh
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing-zstd
+sudo systemctl reboot
+```
+
+To return to the gzip tracking tag, use the same commands with `slim-testing`.
+Because this first comparison preserves the image contents, bootc may reuse
+already-installed content. A successful switch alone therefore does not prove
+that new multi-frame compressed data was decoded; check the pull results and
+exercise a later update containing new data before declaring that path tested.
+
 #### Client compatibility before changing compression
 
 Use this checklist when asking Codex on another Mac whether its **currently
@@ -168,9 +204,9 @@ fi
   [regression test](https://github.com/bootc-dev/bootc/pull/2503) describes why
   exercising multiple frames matters.
 - Keep `slim-testing` as the gzip baseline and use `slim-testing-zstd` for the
-  future comparison. That comparison tag has **not** been implemented/published
-  by these changes; the current workflow explicitly pushes gzip, regardless of
-  the chosen tag name. Keep the regular `testing`/`latest` compression unchanged
+  comparison. The tag now selects the GitHub-only recompression path described
+  above; the comparison still needs to be run and deployed. Keep the regular
+  `testing`/`latest` compression unchanged
   until the supported clients and deployment paths have been validated.
 - Commit only the capability summary and relevant software versions. Do not
   commit raw host logs, serial numbers, MAC addresses, SSIDs, or device UUIDs.
@@ -201,6 +237,16 @@ sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
   setup UI checks, uupd validation, and existing hardware checks.
 
 ### Local implementation results (2026-12-05)
+
+- User booted the successful gzip build and reported that the system appears
+  to work, including downloading the optional macOS appearance through Setup.
+  Toshy needed a manual uninstall/reinstall to work. Treat this as an open
+  upgrade/activation issue, rather than an expected requirement for every
+  image update. The user setup helper supports reapplying installation without
+  uninstalling, while the initial-setup service runs only for unfinished setup.
+  Investigate prior user-service paths/runtime links and logs if reproducible;
+  the repaired state alone does not identify a cause. Keep this investigation
+  separate from the compression comparison, which preserves image contents.
 
 - The full Fedora 45 MacBook9,1 build passed bootc lint (14 checks, one skip).
   A separate read-only inspection passed original-base RPM preservation,

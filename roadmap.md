@@ -5,8 +5,8 @@ recorded below; deployment checks remain open until tested after boot.
 
 ## Next project: slimmer additions and standard image chunking
 
-Status: **content changes locally validated; final container-based repacking
-validation is still in progress**. Work starts from `f5b0bdb`
+Status: **local MacBook9,1 build, repacking, and inspection passed; GitHub
+Ubuntu import fix awaits a new workflow run**. Work starts from `f5b0bdb`
 on branch `slim-images`. Keep implementation in small, separately testable
 commits, with the same shared behavior for all image variants.
 
@@ -83,7 +83,7 @@ commits, with the same shared behavior for all image variants.
   standard default of 64. Format 2 is upstream's documented choice for
   reproducible parent-directory metadata. Keep ordinary/default gzip
   compression for the first chunking comparison.
-- [ ] Run the stock tool in an appropriate Fedora build container on the CI
+- [x] Run the stock tool in an appropriate Fedora build container on the CI
   runners, with ordinary containers-storage/OCI transports. Prototype storage
   access and privileges before wiring it into publication. Keep the resulting
   workflow shared between x86 and ARM variants.
@@ -194,14 +194,31 @@ sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
   can remove files owned by container users. The rootless cleanup permission
   check passed. The first-build path successfully accepts an unchunked source
   through the native `--previous-build` option without requiring a registry tag.
-- At this checkpoint, final slim-image gzip export is still running locally.
-  Do not treat the workflow itself or the final repacked image as fully
-  validated until post-repacking checks pass. The validated content commit is
-  `ed7a8d2`. Resume logs are under the sibling `.toshy-packaging` directory:
+- Final local slim-image repacking completed with 65 layers. The repacked
+  image passed the full read-only test suite, including bootc lint (14 checks,
+  one skip), base RPM preservation, Toshy, Setup, uupd, and the hardware and
+  initramfs validator. Seven SHA-256 comparisons confirmed that the custom
+  modules, initramfs, and audio configuration are byte-for-byte unchanged.
+- The local repacked gzip manifest contains 2,806.4 MiB of layer payload.
+  Published `testing` at `f5b0bdb` contains 3,717.1 MiB; the local result is
+  910.7 MiB (24.5%) smaller.
+  Both comparisons share the same initial 259 base/build layers. Confirm the
+  actual published slim manifest after the next registry build; these figures
+  do not measure incremental transfers or deployed disk usage.
+- Logs are under the sibling `.toshy-packaging` directory:
   `macbook9-slim-build.log`, `slim-image-check.log`,
   `slim-appearance-integration.log`, and `slim-chunk-final-build.log`.
   The local source image is `localhost/silverletter-macbook9:slim-check`;
   the repacking target is `localhost/silverletter-macbook9:slim-chunk-check`.
+- The first GitHub run at `63b31ef` completed native OCI generation, then failed
+  importing it with the runner's host Skopeo (`Error during unshare(...):
+  Operation not permitted`). This matches the known Ubuntu 24.04 host Skopeo
+  AppArmor/user-namespace issue ([runner-images #10443](https://github.com/actions/runner-images/issues/10443)).
+  The handoff now uses stock `podman pull oci:...` and `podman tag`. A small
+  real-image regression check exercises this same import function on each CI
+  runner before the full OS build and verifies complete configuration/layer
+  identity. No runner security-policy changes are needed. Start a **new** run
+  on `slim-images`; rerunning the failed run would reuse its old commit.
 - New physical deployment, update/rollback, successive-build reuse, and full
   MacBook Air/Asahi builds remain acceptance checks. Earlier Fedora 44 checks
   below describe the previous cleanup implementation, not a new ARM build.

@@ -2,6 +2,16 @@
 # Use the built Fedora image as the tool environment on Ubuntu runners too.
 # No custom layer assignments: rpm-ostree selects its default package chunks.
 set -euo pipefail
+
+import_oci_image() {
+    local layout=${1:?Missing OCI layout} image=${2:?Missing output image} imported_image
+    # Ubuntu permits Podman's user namespace handling but can block host
+    # Skopeo's containers-storage transport through AppArmor.
+    imported_image=$(podman pull --quiet "oci:$layout")
+    podman tag "$imported_image" "$image"
+}
+
+main() {
 source_image=${1:?Usage: chunk-image.sh SOURCE_IMAGE OUTPUT_IMAGE [PREVIOUS_REGISTRY_REF]}
 output_image=${2:?Missing output image}
 previous=${3:-}
@@ -33,7 +43,7 @@ podman run --rm --privileged --security-opt label=disable \
         --output=oci:/work/chunked \
         "${previous_args[@]}"
     '
-skopeo copy "oci:$work/chunked" "containers-storage:$output_image"
+import_oci_image "$work/chunked" "$output_image"
 
 # Repacking must preserve the image's bootc identity, metadata and runtime
 # configuration, including its hardware profile. Compare, do not reconstruct.
@@ -55,3 +65,8 @@ for key, value in source['Config'].get('Labels', {}).items():
         raise SystemExit(f'Chunking lost image label: {key}')
 print(f'Chunked image verified: {len(output["RootFS"]["Layers"])} layers')
 PY
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

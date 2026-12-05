@@ -108,6 +108,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y buildah podman skopeo
 
+      - name: Check OCI image import
+        run: bash tests/test-chunk-import.sh
+
       - name: Get current date
         id: date
         run: |

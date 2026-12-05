@@ -27,25 +27,29 @@ Activity Indicator** in Extensions after upgrading. Existing user preferences
 are not rewritten. The Air's Thunderbolt indicator declares GNOME 51 support
 after source/API review, but still needs a desktop test on that hardware.
 
-## Slim image experiment
+## Slim images and zstd:chunked on testing
 
-Branch `slim-images` builds to the separate `slim-testing` tag. In GitHub
-Actions select this branch, your image variant, **publish**, and tag
-`slim-testing`. The normal `testing` and `latest` tags remain separate.
+The `slim-images` changes are merged into `testing`. In GitHub Actions select
+branch **`testing`**, your image variant, **publish**, and tag **`testing`**.
+One run builds the OS, rechunks it and publishes using **zstd:chunked** with
+stock compression defaults. No intermediate gzip build or second workflow run
+is needed. The `main` branch and its `latest` images retain their existing
+build pipeline.
 
-This experiment preserves the base RPM inventory, except the intentionally
-excluded `htop`, `nvtop` and unused `hwloc-libs`. Newly added build dependencies
-are explicitly removed without autoremove. Each build records its pinned base
+The build preserves the base RPM inventory, except the intentionally excluded
+`htop`, `nvtop` and unused `hwloc-libs`. Newly added build dependencies are
+explicitly removed without autoremove. Each build records its pinned base
 reference and original package inventory in `/usr/share/silverletter/`.
 Images are repacked with the stock `rpm-ostree compose build-chunked-oci`
-command, format 2, its default layer limit, and ordinary gzip compression.
-For the `zstd:chunked` comparison, run the same workflow on `slim-images`, select
-your variant, enable publishing, and use tag **`slim-testing-zstd`**. That tag
-selects conversion of the already-published `slim-testing` image by immutable
-digest, preserving its original revision and configuration. It skips OS
-compilation and rechunking. The Actions summary compares compressed sizes and
-records both digests; publication is verified before signing. See
-[roadmap.md](roadmap.md) for client checks and deployment testing.
+command, format 2 and its default layer limit. Publication uses OCI manifests;
+the actual registry compression and chunk annotations are verified before the
+published digest is signed. Non-publishing runs validate compressed OCI output
+on the GitHub runner as well.
+
+Clients must support zstd:chunked before switching; bootc 1.17.1 was verified
+on the tested Fedora deployment. See [roadmap.md](roadmap.md) for compatibility
+checks and the earlier gzip/zstd comparison results. MacBook9,1 deployment and
+update checks passed; other variants still need their own deployment checks.
 
 Optional MacTahoe/WhiteSur themes, icons, cursors and Firefox styling are now
 downloaded by **Silverletter Setup** when selected. Downloads use pinned
@@ -64,13 +68,13 @@ Adwaita and keeps downloaded styles available in Tweaks.
 After the MacBook9,1 registry build succeeds, switch when ready:
 
 ```sh
-sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:testing
 sudo systemctl reboot
 ```
 
 Retain the previous deployment until hardware and Setup checks pass. Use
 `sudo bootc rollback` and reboot to return to it. No hardware driver, firmware
-or power-setting changes are part of this experiment.
+or power-setting changes accompany the slimming and compression changes.
 
 Instead of relegating my 11-year-old, 11-inch laptop to the gap in my couch - I wanted a reliable, modern and secure system with all necessary drivers included, kept close to its upstream base, and carefully tuned to **maximise battery life***.
 

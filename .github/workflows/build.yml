@@ -29,9 +29,9 @@ on:
         default: false
         type: boolean
       tag:
-        description: "Image tag (slim-testing-zstd recompresses published slim-testing)"
+        description: "Image tag (use testing when publishing from the testing branch)"
         required: true
-        default: "slim-testing"
+        default: "testing"
         type: string
 
 env:
@@ -41,6 +41,7 @@ env:
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "${{ github.event_name == 'workflow_dispatch' && inputs.tag || 'latest' }}"
   PUBLISH_IMAGE: "${{ github.event_name != 'pull_request' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name != 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) }}"
+  IMAGE_COMPRESSION: "zstd:chunked"
   HAS_SIGNING_KEY: "${{ secrets.SIGNING_SECRET != '' }}"
 
 concurrency:
@@ -67,10 +68,9 @@ jobs:
     steps:
       - name: Prepare environment
         run: |
-          # Some dispatch clients show the default branch's input defaults.
-          # Keep this experiment from overwriting the regular release tags.
-          if [[ "$GITHUB_REF" == "refs/heads/slim-images" && "$PUBLISH_IMAGE" == "true" && "$DEFAULT_TAG" != slim-testing* ]]; then
-            echo '::error::Publish slim-images using a slim-testing tag.'
+          # Dispatch clients may show main's input defaults. Protect latest.
+          if [[ "$GITHUB_REF" == "refs/heads/testing" && "$PUBLISH_IMAGE" == "true" && "$DEFAULT_TAG" != testing* ]]; then
+            echo '::error::Publish testing using a testing tag.'
             exit 1
           fi
           # Lowercase the image uri
@@ -86,14 +86,6 @@ jobs:
           fi
           echo "IMAGE_NAME=${IMAGE_NAME,,}" >> ${GITHUB_ENV}
           echo "CONTAINERFILE=${CONTAINERFILE}" >> ${GITHUB_ENV}
-          # The comparison uses the exact published gzip image, preserving its
-          # revision/configuration and skipping OS compilation and rechunking.
-          if [[ "$DEFAULT_TAG" == slim-testing-zstd* ]]; then
-            echo 'IMAGE_COMPRESSION=zstd:chunked' >> "$GITHUB_ENV"
-          else
-            echo 'IMAGE_COMPRESSION=gzip' >> "$GITHUB_ENV"
-          fi
-
       # These stage versions are pinned by https://github.com/renovatebot/renovate
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -162,7 +154,6 @@ jobs:
           sep-annotations: " "
 
       - name: Resolve base image digest
-        if: env.IMAGE_COMPRESSION == 'gzip'
         id: base
         shell: bash
         run: |
@@ -175,7 +166,6 @@ jobs:
           echo "reference=${base%:*}@$digest" >> "$GITHUB_OUTPUT"
 
       - name: Build Image
-        if: env.IMAGE_COMPRESSION == 'gzip'
         id: build_image
         uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3
         with:
@@ -191,7 +181,6 @@ jobs:
           oci: true
 
       - name: Chunk image with rpm-ostree defaults
-        if: env.IMAGE_COMPRESSION == 'gzip'
         shell: bash
         run: |
           previous=""
@@ -201,19 +190,6 @@ jobs:
           fi
           bash scripts/chunk-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
             "localhost/${IMAGE_NAME}:chunked" "$previous"
-
-      - name: Pull immutable gzip baseline for compression comparison
-        if: env.IMAGE_COMPRESSION == 'zstd:chunked'
-        shell: bash
-        run: |
-          image="${IMAGE_REGISTRY}/${IMAGE_NAME}"
-          digest=$(skopeo inspect --format '{{.Digest}}' "docker://$image:slim-testing")
-          reference="$image@$digest"
-          skopeo inspect --raw "docker://$reference" > "$RUNNER_TEMP/gzip-baseline.json"
-          python3 scripts/verify-compression.py "$RUNNER_TEMP/gzip-baseline.json" gzip
-          imported_image=$(podman pull --quiet "$reference")
-          podman tag "$imported_image" "localhost/${IMAGE_NAME}:chunked"
-          printf 'Gzip source: `%s`\n\n' "$reference" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate image before publication
         shell: bash
@@ -228,15 +204,15 @@ jobs:
 
       # Automatic publishing is limited to the default branch. Manual runs may
       # also publish when explicitly requested through the workflow input.
-      - name: Test zstd comparison without publication
-        if: env.PUBLISH_IMAGE != 'true' && env.IMAGE_COMPRESSION == 'zstd:chunked'
+      - name: Validate compressed image without publication
+        if: env.PUBLISH_IMAGE != 'true'
         shell: bash
         run: |
           podman push --format=oci --compression-format=zstd:chunked --force-compression \
-            "localhost/${IMAGE_NAME}:chunked" "oci:$RUNNER_TEMP/zstd-comparison"
-          skopeo inspect --raw "oci:$RUNNER_TEMP/zstd-comparison" > "$RUNNER_TEMP/comparison-manifest.json"
-          python3 scripts/verify-compression.py "$RUNNER_TEMP/comparison-manifest.json" \
-            zstd:chunked --baseline "$RUNNER_TEMP/gzip-baseline.json" | tee -a "$GITHUB_STEP_SUMMARY"
+            "localhost/${IMAGE_NAME}:chunked" "oci:$RUNNER_TEMP/compressed-image"
+          skopeo inspect --raw "oci:$RUNNER_TEMP/compressed-image" > "$RUNNER_TEMP/compressed-manifest.json"
+          python3 scripts/verify-compression.py "$RUNNER_TEMP/compressed-manifest.json" \
+            "$IMAGE_COMPRESSION" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -269,12 +245,8 @@ jobs:
         run: |
           reference="${IMAGE_REGISTRY}/${IMAGE_NAME}@${PUBLISHED_DIGEST}"
           skopeo inspect --raw "docker://$reference" > "$RUNNER_TEMP/published-manifest.json"
-          baseline_args=()
-          if [[ "$IMAGE_COMPRESSION" == 'zstd:chunked' ]]; then
-            baseline_args=(--baseline "$RUNNER_TEMP/gzip-baseline.json")
-          fi
           python3 scripts/verify-compression.py "$RUNNER_TEMP/published-manifest.json" \
-            "$IMAGE_COMPRESSION" "${baseline_args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+            "$IMAGE_COMPRESSION" | tee -a "$GITHUB_STEP_SUMMARY"
           printf '\nPublished image: `%s`\n' "$reference" >> "$GITHUB_STEP_SUMMARY"
           
       # This section is optional and only needs to be enabled if you plan on distributing

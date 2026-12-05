@@ -5,12 +5,29 @@ recorded below; deployment checks remain open until tested after boot.
 
 ## Next project: slimmer additions and standard image chunking
 
-Status: **gzip build published and booted successfully on MacBook9,1;
-zstd comparison published, verifier compatibility fix prepared; signing and
-client testing pending**.
-Work starts from `f5b0bdb`
-on branch `slim-images`. Keep implementation in small, separately testable
-commits, with the same shared behavior for all image variants.
+Status: **merged into `testing`; zstd:chunked is the normal publication
+format on that branch. `main` and its `latest` images are unchanged.**
+
+### Testing branch adoption
+
+- Build from **`testing`**, select the variant, enable publishing and use tag
+  **`testing`**. One run builds, rechunks, validates, publishes and signs; it no
+  longer reads an intermediate `slim-testing` image or requires a second run.
+- Stock rpm-ostree packing defaults and stock Podman zstd:chunked compression
+  defaults apply to all variants. Hardware support and base-package guards
+  remain in place. Non-publishing runs also validate compressed OCI output.
+- MacBook9,1 successfully booted the zstd image and verified the update marker.
+  The recorded update needed 247.8 MB of layers and took 1m 53.9s, versus
+  295.8 MB and 3m 19.6s on the regular `silverletter:latest` host. Deployment
+  staging took 24s versus 23s. These are whole-path observations on different
+  hardware and Fedora versions, not an isolated codec benchmark or proof of
+  file-level partial downloads.
+- Keep the existing `slim-images` branch and experimental tags available.
+  After the new testing build succeeds, switch to the variant's `:testing`
+  image. Validate other hardware variants and rollback before promotion to main.
+- The implementation and experiment entries below describe the earlier
+  `slim-images` work starting at `f5b0bdb`. Their two-run gzip/zstd instructions
+  are historical; use the single-run testing workflow above going forward.
 
 ### Scope and defaults
 

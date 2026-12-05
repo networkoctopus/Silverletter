@@ -1,0 +1,13 @@
+layers already present: 259; layers needed: 1 (295.8 MB)
+Deploying...done (23 seconds)
+Pruned images: 0 (layers: 43, objsize: 1.2 GB)
+Queued for next boot: ghcr.io/networkoctopus/silverletter:latest
+  Version: latest.20261205
+  Digest: sha256:a21238941b47198fd247bd9f76529187fc11919d2e234f4432cbb7c67c605c64
+Total new layers: 260   Size: 3.9 GB
+Removed layers:   1     Size: 295.8 MB
+Added layers:     1     Size: 295.8 MB
+
+real	3m19.620s
+user	0m0.016s
+sys	0m0.013s

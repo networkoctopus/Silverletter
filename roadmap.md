@@ -186,6 +186,46 @@ already-installed content. A successful switch alone therefore does not prove
 that new multi-frame compressed data was decoded; check the pull results and
 exercise a later update containing new data before declaring that path tested.
 
+#### Changed-content update probe on both branches
+
+The same small, nonfunctional file is now added by the shared Setup packaging
+step on `main` and `slim-images`, for every image variant:
+
+```text
+/usr/share/silverletter/update-probe.txt
+silverletter-update-probe-v1
+```
+
+No package, driver, runtime, power setting, or compression change accompanies
+this marker. Lightweight checks confirm identical bytes on both branches,
+correct installation to a temporary directory, and inclusion of the shared
+packaging step by all three Containerfiles. No local image builds were run.
+
+1. The `main` push starts the normal `latest` builds. Wait for successful
+   publication before updating the Mac tracking `silverletter:latest`.
+2. On `slim-images`, first run the `macbook9` build with publishing enabled and
+   tag **`slim-testing`**, to incorporate the new file into the gzip source.
+3. After that succeeds, run the same workflow with tag **`slim-testing-zstd`**.
+   Recompressing the previous gzip image alone would not include the new file.
+4. On each Mac, record its current/target image digest, then run
+   `sudo bootc update` and retain the reported download/layer sizes and staging
+   time. Reboot when ready and verify:
+
+   ```sh
+   cat /usr/share/silverletter/update-probe.txt
+   ```
+
+Record software versions and transfer results without committing raw logs or
+host-specific identifiers. Keep the marker until both machines have completed
+the test; removing it in a later ordinary update is sufficient cleanup.
+
+This compares the complete update paths on the two machines. `main` remains
+Fedora 44 with its ordinary publication method; `slim-images` uses Fedora 45,
+slimmer additions, native layer chunking and the zstd comparison tag. Different
+hardware, branches, caches and any refreshed upstream inputs mean the measured
+difference cannot be attributed solely to compression. The identical-image
+gzip/zstd registry comparison above remains the controlled compression result.
+
 #### Client compatibility before changing compression
 
 Use this checklist when asking Codex on another Mac whether its **currently

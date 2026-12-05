@@ -1,6 +1,8 @@
 #!/bin/bash
 set -ouex pipefail
 
+bash /ctx/toshy/cleanup-build-deps.sh
+
 # Disable ublue-os repo
 dnf5 -y copr disable ublue-os/packages
 

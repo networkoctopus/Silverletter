@@ -6,35 +6,56 @@ tools:
   - fastfetch
   - iperf3
 
-# Toshy native dependencies
-toshy_deps:
-  - acl
+# Needed only while compiling Toshy's shared runtime. Newly installed members
+# are removed at the end of the image build; packages from the base are retained.
+toshy_build_deps:
+  - gcc
   - cairo-devel
   - cairo-gobject-devel
-  - dbus
   - dbus-devel
-  - dbus-daemon
-  - dbus-tools
-  - evtest
-  - gcc
-  - git
+  - fontconfig-devel
+  - freetype-devel
   - gobject-introspection-devel
-  - libappindicator-gtk3
-  - libinput-utils
+  - harfbuzz-devel
   - libjpeg-turbo-devel
-  - libnotify
+  - libtool
   - libxkbcommon-devel
-  - patch
-  - python3-dbus
   - python3-devel
   - python3-pip
-  - python3-gobject
-  - python3-tkinter
   - systemd-devel
-  - util-linux-script
-  - vte291-gtk4
   - wayland-devel
   - wayland-protocols-devel
+
+# Native runtime libraries, setup UI, input access, and diagnostic tools.
+# Explicit RPM dependencies keep pip-installed bindings usable after cleanup.
+toshy_deps:
+  - acl
+  - cairo
+  - cairo-gobject
+  - dbus
+  - dbus-daemon
+  - dbus-libs
+  - dbus-tools
+  - evtest
+  - git
+  - glib2
+  - gobject-introspection
+  - gtk3
+  - gtk4
+  - libadwaita
+  - libappindicator-gtk3
+  - libffi
+  - libinput-utils
+  - libnotify
+  - libwayland-client
+  - libxkbcommon
+  - patch
+  - python3-dbus
+  - python3-gobject
+  - python3-tkinter
+  - systemd-libs
+  - util-linux-script
+  - vte291-gtk4
   - zenity
 
 # Theme native dependencies

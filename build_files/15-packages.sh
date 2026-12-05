@@ -1,6 +1,10 @@
 #!/bin/bash
 set -ouex pipefail
 
+# Preserve packages already provided by the base/hardware setup when pruning
+# Toshy's build-only additions at the end of this same Containerfile RUN.
+rpm -qa --qf '%{NAME}\n' | sort -u > /tmp/silverletter-base-packages
+
 ### Enable ublue-os/packages COPR for any packages that come from there
 dnf5 -y copr enable ublue-os/packages
 
@@ -78,16 +82,16 @@ install_extension 307  "dash-to-dock@micxgx.gmail.com"
 # or supported Shell versions on a later image rebuild.
 case "$GNOME_VERSION" in
     51)
-        UUPD_REF=6effd6c497ab7153dd41f64fd355ba8712ea63f7
         UUPD_UUID=uupd-indicator@vyachean.github.io
+        bash /ctx/uupd/install-v2.sh "${EXTENSIONS_DIR}/${UUPD_UUID}" "$GNOME_VERSION"
         ;;
     *)
         UUPD_REF=da457f74b3f50c19a574976e11c8926b63edef88
         UUPD_UUID=uupd-indicator@projectbluefin.io
+        install_github_extension "Vyachean/uupd-indicator" "$UUPD_REF" "$UUPD_UUID" \
+            "uupd-indicator@projectbluefin.io"
         ;;
 esac
-install_github_extension "Vyachean/uupd-indicator" "$UUPD_REF" "$UUPD_UUID" \
-    "uupd-indicator@projectbluefin.io"
 
 # Fix permissions so all users can read extensions
 chmod -R a+rX /usr/share/gnome-shell/extensions/
@@ -99,6 +103,11 @@ for schema_dir in /usr/share/gnome-shell/extensions/*/schemas; do
         glib-compile-schemas "$schema_dir"
     fi
 done
+
+# A metadata-only source copy is not a usable extension. Check the actual
+# JavaScript entrypoints/imports and load the compiled settings schema.
+python3 /ctx/uupd/validate.py "${EXTENSIONS_DIR}/${UUPD_UUID}" "$UUPD_UUID" \
+    "$GNOME_VERSION" --check-gsettings
 
 # GNOME Tweaks looks up the User Themes schema globally before exposing its
 # Shell theme selector. The extension itself can use its bundled schema, but

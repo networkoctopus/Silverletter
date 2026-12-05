@@ -80,6 +80,21 @@ and verify the runtime build on each supported Fedora release. Each image also
 records its installed Python packages in
 `/usr/share/silverletter/toshy/installed-packages.txt`.
 
+Newly installed Toshy build-only packages are removed after the image's build
+steps finish. Packages already present before dependency installation are
+preserved, and native runtime libraries are explicit RPM dependencies. Cleanup
+does not run autoremove; the build rechecks Toshy and the setup UI afterward.
+The removed package names and installed sizes are recorded in
+`/usr/share/silverletter/toshy/removed-build-packages.tsv`.
+
+On GNOME 51, the uupd indicator is installed from the checksum-pinned, compiled
+ZIP in upstream's [v2 test release](https://github.com/Vyachean/uupd-indicator/releases/tag/v2).
+GNOME 50 retains its compatible source revision. Both variants are checked for
+JavaScript entrypoints, relative imports, metadata compatibility, and compiled
+settings schemas during the image build.
+
+See [roadmap.md](roadmap.md) for validation results and remaining deployment checks.
+
 ## Screenshot
 
 ![Silverletter screenshot](assets/screenshot01.jpg)

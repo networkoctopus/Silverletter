@@ -188,6 +188,9 @@ exercise a later update containing new data before declaring that path tested.
 
 #### Changed-content update probe on both branches
 
+Use the [brief per-host recording instructions](docs/bootc-update-comparison.md)
+to save update output and elapsed time on each Mac.
+
 The same small, nonfunctional file is now added by the shared Setup packaging
 step on `main` and `slim-images`, for every image variant:
 

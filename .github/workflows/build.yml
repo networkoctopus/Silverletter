@@ -31,7 +31,7 @@ on:
       tag:
         description: "Container tag for a manual build"
         required: true
-        default: "testing"
+        default: "slim-testing"
         type: string
 
 env:

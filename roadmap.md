@@ -6,7 +6,8 @@ recorded below; deployment checks remain open until tested after boot.
 ## Next project: slimmer additions and standard image chunking
 
 Status: **gzip build published and booted successfully on MacBook9,1;
-GitHub-only zstd:chunked comparison machinery prepared**. Work starts from `f5b0bdb`
+GitHub zstd:chunked comparison started; publication and client testing pending**.
+Work starts from `f5b0bdb`
 on branch `slim-images`. Keep implementation in small, separately testable
 commits, with the same shared behavior for all image variants.
 
@@ -145,6 +146,11 @@ and `ostree.components` packing annotations. The Actions summary records the
 gzip source digest, comparison digest, compressed layer sizes, and size delta.
 Only lightweight Python/manifest and workflow syntax checks were run locally;
 the actual conversion and registry-format validation run on GitHub.
+
+The user has started this comparison run on GitHub from the machinery added
+in `c82a7bb`. Its result, published digest/size, signature, and deployment checks
+remain pending; starting the run does not establish that the comparison tag is
+ready to switch to. No local image build or recompression was performed.
 
 After a successful published comparison, the MacBook9,1 switch command is:
 
@@ -371,6 +377,44 @@ builder stage is an alternative if useful later.
 - [x] Resolved after logging out and back in following activation. Keyboard
   remapping and the tray icon were reported working; no additional fix was
   needed. GNOME's AppIndicator extension was already enabled and active.
+
+## Toshy activation after the slim-image upgrade
+
+The user reported that uninstalling and reinstalling restored Toshy after
+booting the gzip slim image. This is not established as an expected migration
+requirement, and the cause remains unconfirmed.
+
+Read-only inspection on 2026-12-05 found:
+
+- `~/.local/state/silverletter/initial-setup.log` is currently **zero bytes**.
+  The backend unconditionally truncates that file at the start of each setup
+  invocation (`: > "$LOG_FILE"`), including operations unrelated to Toshy.
+  Earlier installer output is therefore unavailable in the current file;
+  it cannot explain the original failure or show which repair step helped.
+- No separate installer log, including rotated `.log` files, was found in the
+  checked Toshy config/state/cache locations. No raw host logs are committed.
+- The current-boot journal for `toshy-config.service` and
+  `toshy-session-monitor.service` shows startup from the shared image runtime,
+  stop/start cycles, and no failure messages in those units. Both units now
+  report `active/running`, `Result=success`, and exit status zero.
+- The journal includes the previously observed Python 3.15 `i3ipc` warnings
+  about `break` inside a `finally` block. These warnings do not prevent the
+  services from starting and are not evidence of this reported failure.
+- The current runtime link points to `/usr/lib/toshy/runtime`. The saved
+  `previous-runtime-link` in the available setup backup already points there
+  too, so a change from a legacy runtime target is not demonstrated as the
+  explanation. Earlier service-file/configuration problems remain possible.
+
+- [ ] Preserve setup-log history: use per-run output logs or rotate the previous
+  log before truncating it. Preserve output-only terminal logging and private
+  file permissions; do not record hidden password input.
+- [ ] On recurrence, capture the failing state and scoped user journal before
+  repairing it. Check user-service executable paths, runtime links, session/input
+  access, and GNOME integration, then test Setup's install/repair action without
+  first uninstalling. A healthy post-repair state alone cannot establish cause.
+- [ ] Verify a subsequent image update keeps Toshy working without reinstalling
+  before promoting the slim-image changes. The zstd comparison preserves the
+  gzip image's contents and is a separate investigation.
 
 ## uupd indicator packaging
 

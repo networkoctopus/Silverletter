@@ -1,0 +1,4 @@
+[XWayKeyz Virtual Keyboard]
+MatchUdevType=keyboard
+MatchName=*(virtual) Keyboard
+AttrKeyboardIntegration=internal

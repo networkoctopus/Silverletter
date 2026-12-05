@@ -85,6 +85,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Validate Toshy user setup
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test-toshy.py
+          bash -n build_files/16-toshy.sh build_files/post-deploy-setup/post-deploy-setup.sh
+
       # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
       - name: Maximize build space
         if: matrix.variant != 'asahi'

@@ -1,0 +1,13 @@
+--- a/setup_toshy.py
++++ b/setup_toshy.py
+@@ -7148,6 +7148,8 @@
+     # Steps that need elevation come last, so a failed elevation cannot stop the steps above.
+     # One elevation serves both when both answers are yes.
+-    polo_folders_to_remove = polo_ask_remove_helper_folders()
+-    response_rm_udev_rules = input('Remove the Toshy "udev/uinput" rules file? [y/N]: ')
++    # Silverletter owns the system rules in /usr. Per-user removal must not
++    # change shared input access or remove system components.
++    polo_folders_to_remove = []
++    response_rm_udev_rules = 'n'
+     if polo_folders_to_remove or response_rm_udev_rules.lower() == 'y':
+         elevate_privileges()

@@ -21,6 +21,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     mkdir -p /var/roothome && \
     /ctx/10-kmods.sh && \
     /ctx/15-packages.sh && \
+    /ctx/16-toshy.sh && \
     /ctx/20-power.sh && \
     /ctx/25-thunderbolt-extension.sh && \
     /ctx/30-fixes.sh && \

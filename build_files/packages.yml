@@ -8,6 +8,7 @@ tools:
 
 # Toshy native dependencies
 toshy_deps:
+  - acl
   - cairo-devel
   - cairo-gobject-devel
   - dbus
@@ -23,6 +24,7 @@ toshy_deps:
   - libjpeg-turbo-devel
   - libnotify
   - libxkbcommon-devel
+  - patch
   - python3-dbus
   - python3-devel
   - python3-pip

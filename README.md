@@ -54,6 +54,32 @@ Setup output, including Toshy's interactive installer output, is saved to
 `~/.local/state/silverletter/initial-setup.log` (or `$XDG_STATE_HOME/silverletter/initial-setup.log`
 when set). The log is replaced on each setup run; hidden password input is not recorded.
 
+Toshy's Python runtime and keymapper are built into each image from pinned
+revision `bd8dbdfe80b374ca2bb0696d611f840df54984de` (v26.12.0). Setup enables
+Toshy for the current user without downloading or compiling dependencies.
+Personal settings remain in `~/.config/toshy`; existing installations are
+backed up under `~/.local/state/silverletter/toshy-setup-*` before migration.
+The first activation may need sudo to grant keyboard access and a new login.
+After booting this image, select Toshy in the setup app's **Install selected**
+page to migrate or repair an existing installation. `toshy-reinstall` uses the
+same setup app backend. Removing Toshy disables its user components and keeps
+personal settings; the shared runtime remains part of the image.
+
+If rolling back to an older image that predates the packaged runtime, restore
+the saved `legacy-venv` to `~/.config/toshy/.venv` and remove the runtime link at
+`~/.local/state/toshy/runtime`, or reinstall Toshy using that older image's setup.
+Keep the backup until the new deployment has been tested.
+
+The runtime follows image updates and rollbacks. When changing the pinned Toshy
+revision, refresh the user files through setup too. This uses upstream's
+`install-user-files` mechanism; Silverletter patches per-user removal to leave
+image-owned input rules intact. To update the pin, change
+`build_files/toshy/version.env` (including the archive checksum), review the
+integration patch and pinned Python dependencies in `build_files/toshy/constraints.txt`,
+and verify the runtime build on each supported Fedora release. Each image also
+records its installed Python packages in
+`/usr/share/silverletter/toshy/installed-packages.txt`.
+
 ## Screenshot
 
 ![Silverletter screenshot](assets/screenshot01.jpg)

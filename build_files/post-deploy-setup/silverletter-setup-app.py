@@ -270,8 +270,9 @@ class SetupWindow(Gtk.ApplicationWindow):
         notes = ["The installation output will appear in this window."]
         if "--toshy" in arguments:
             notes.append(
-                "<b>Important: When Toshy asks whether this machine has been updated recently, "
-                "answer Yes.</b> Toshy may also ask for your sudo password and other confirmations."
+                "Toshy is included in the image. Setup enables it for your account and preserves "
+                "your settings. First-time keyboard access may require your sudo password and "
+                "logging out and back in."
             )
         if "--firefox" in arguments:
             notes.append(
@@ -298,7 +299,7 @@ class SetupWindow(Gtk.ApplicationWindow):
 
         notes = ["The removal output will appear in this window."]
         if "--remove-toshy" in arguments:
-            notes.append("Toshy may ask for your sudo password and confirmation.")
+            notes.append("Toshy will ask for confirmation. Your keyboard settings will be kept.")
         if "--remove-firefox" in arguments:
             notes.append("Close Firefox before continuing.")
         self._prepare_run(arguments, "remove", "\n\n".join(notes), "Start removal")

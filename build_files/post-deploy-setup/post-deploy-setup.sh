@@ -240,31 +240,17 @@ confirm_firefox_closed() {
     firefox_is_running && fail "Firefox could not be stopped."
 }
 
-if [[ "$INSTALL_TOSHY" == true ]] && ! toshy_is_installed; then
-    progress 5 "Checking internet access for Toshy…"
-    if ! curl --connect-timeout 8 --max-time 15 --silent --show-error --fail \
-        --head https://github.com/ >> "$LOG_FILE" 2>&1; then
-        fail "No internet connection. Setup will be offered again next login."
-    fi
+if [[ "$INSTALL_TOSHY" == true || "$REMOVE_TOSHY" == true ]]; then
+    [[ -x /usr/libexec/silverletter-toshy-user-setup ]] || \
+        fail "This deployment does not include the packaged Toshy runtime. Update and reboot first."
 fi
 
 if [[ "$REMOVE_TOSHY" == true ]]; then
     if toshy_is_installed; then
-        progress 15 "Downloading the Toshy uninstaller…"
-        TOSHY_REMOVE_TMP=$(mktemp -d)
-        if ! git clone --quiet --depth=1 https://github.com/RedBearAK/Toshy.git \
-            "$TOSHY_REMOVE_TMP/Toshy" >> "$LOG_FILE" 2>&1; then
-            rm -rf "$TOSHY_REMOVE_TMP"
-            fail "The Toshy uninstaller could not be downloaded."
-        fi
-
         progress 35 "Removing Toshy keyboard remapping…"
-        cd "$TOSHY_REMOVE_TMP/Toshy" || fail "Could not open the Toshy uninstaller."
         script --quiet --return --flush --append \
-            --command 'python3 ./setup_toshy.py uninstall' "$LOG_FILE"
+            --command '/usr/libexec/silverletter-toshy-user-setup remove' "$LOG_FILE"
         TOSHY_REMOVE_STATUS=$?
-        cd "$HOME" || true
-        rm -rf "$TOSHY_REMOVE_TMP"
         [[ $TOSHY_REMOVE_STATUS -eq 0 ]] || \
             fail "Toshy could not be removed. Review the output above."
         toshy_is_installed && \
@@ -274,24 +260,14 @@ if [[ "$REMOVE_TOSHY" == true ]]; then
     fi
 fi
 
-if [[ "$INSTALL_TOSHY" == true ]] && ! toshy_is_installed; then
-    progress 15 "Downloading Toshy…"
-    TOSHY_TMP=$(mktemp -d)
-    trap 'rm -rf "$TOSHY_TMP"' EXIT
-
-    if ! git clone --quiet --depth=1 https://github.com/RedBearAK/Toshy.git \
-        "$TOSHY_TMP/toshy" >> "$LOG_FILE" 2>&1; then
-        fail "Toshy could not be downloaded. Setup will retry next login."
-    fi
-
-    progress 35 "Installing Toshy keyboard shortcuts…"
-    cd "$TOSHY_TMP/toshy" || fail "Could not open the Toshy installer directory."
+if [[ "$INSTALL_TOSHY" == true ]]; then
+    progress 35 "Enabling Toshy keyboard shortcuts…"
 
     # Preserve a terminal for sudo and Toshy's interactive questions while
     # saving output. Record output only, so hidden password input is not logged.
     # --return propagates the installer's exit status to the setup utility.
     SESSION_TYPE=wayland script --quiet --return --flush --append \
-        --command 'python3 ./setup_toshy.py install --override-distro silverblue --skip-native' \
+        --command '/usr/libexec/silverletter-toshy-user-setup install' \
         "$LOG_FILE"
     TOSHY_STATUS=$?
     [[ $TOSHY_STATUS -eq 0 ]] || \
@@ -299,8 +275,6 @@ if [[ "$INSTALL_TOSHY" == true ]] && ! toshy_is_installed; then
     toshy_is_installed || \
         fail "Toshy's installer finished without creating its commands or services."
     TOSHY_INSTALLED_NOW=true
-elif [[ "$INSTALL_TOSHY" == true ]]; then
-    progress 45 "Toshy is already installed."
 fi
 
 if [[ "$TOSHY_INSTALLED_NOW" == true ]]; then

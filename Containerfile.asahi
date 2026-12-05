@@ -16,6 +16,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=tmpfs,dst=/tmp \
     mkdir -p /var/roothome && \
     /ctx/15-packages.sh && \
+    /ctx/16-toshy.sh && \
     /ctx/35-mactahoe-theme.sh && \
     /ctx/40-post-deploy-setup.sh && \
     /ctx/50-updates.sh && \

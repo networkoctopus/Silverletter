@@ -123,6 +123,58 @@ files hidden in older image layers.
   [unified-storage work](https://github.com/bootc-dev/bootc/issues/20) remains
   open; do not assume Podman pull optimizations automatically apply to bootc.
 
+#### Client compatibility before changing compression
+
+Use this checklist when asking Codex on another Mac whether its **currently
+booted deployment** can consume a future `zstd:chunked` image. Start with a
+read-only assessment; there is no need to switch images or reboot to collect
+the version information.
+
+```sh
+bootc --version
+rpm -q bootc ostree rpm-ostree
+bootc status
+if test -f /run/ostree-booted; then
+    printf '%s\n' 'OSTree booted deployment detected'
+fi
+```
+
+- Record the current image variant, client versions, and bootc backend. An
+  overlay/composefs root mount alone does **not** establish that bootc uses its
+  newer composefs backend; an OSTree deployment can also use composefs for its
+  root filesystem. Investigate the backend if the check above is inconclusive.
+- The MacBook9,1 host checked on 2026-12-05 runs bootc **1.17.1**, OSTree
+  **2026.4**, and rpm-ostree **2026.3**, using the OSTree deployment backend.
+  This is a known-capable reference for testing, **not a universal minimum
+  version**: older OSTree clients or distribution builds with backported fixes
+  may also work. Assess the actual backend and packaged dependencies before
+  declaring an older version incompatible.
+- The running client must download and decode the destination image before
+  the destination's bundled bootc can run. If that client's support is uncertain
+  or insufficient, first update through a compatible **gzip** image, reboot
+  into that deployment, and then reassess before switching to zstd.
+- As checked on 2026-12-05, Fedora lists bootc 1.17.1 in its stable repositories
+  for Fedora 43, 44, and 45 ([Fedora package overview](https://packages.fedoraproject.org/pkgs/bootc/bootc/)).
+  Availability is not proof of installation: pinned or older bootc images can
+  still contain an older client. Check the Air and Asahi deployments directly.
+- Report two separate conclusions: **can decode/install the format**, and
+  **can benefit from partial downloads/reuse within a changed layer**. The first
+  does not prove the second. A successful `podman pull` also does not by itself
+  validate bootc's deployment path.
+- For an actual deployment test, confirm that the published OCI manifest has
+  zstd layers and the `zstd:chunked` annotations. Ensure the test reads a new
+  compressed layer rather than only reusing existing content, then verify the
+  files after reboot and test rollback. Upstream's
+  [regression test](https://github.com/bootc-dev/bootc/pull/2503) describes why
+  exercising multiple frames matters.
+- Keep `slim-testing` as the gzip baseline and use `slim-testing-zstd` for the
+  future comparison. That comparison tag has **not** been implemented/published
+  by these changes; the current workflow explicitly pushes gzip, regardless of
+  the chosen tag name. Keep the regular `testing`/`latest` compression unchanged
+  until the supported clients and deployment paths have been validated.
+- Commit only the capability summary and relevant software versions. Do not
+  commit raw host logs, serial numbers, MAC addresses, SSIDs, or device UUIDs.
+
 ### Build, deployment, and acceptance
 
 The manual workflow already accepts any branch and a tag. On this branch its

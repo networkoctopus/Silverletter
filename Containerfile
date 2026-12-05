@@ -1,14 +1,16 @@
 # Allow build scripts to be referenced without being copied into the final image
 ARG FEDORA_VERSION=45
 ARG HARDWARE_PROFILE=macbookair7
+ARG BASE_IMAGE=ghcr.io/ublue-os/silverblue-main:${FEDORA_VERSION}
 
 FROM scratch AS ctx
 COPY build_files /
 
 FROM ghcr.io/ublue-os/akmods:main-${FEDORA_VERSION} AS akmods
 
-FROM ghcr.io/ublue-os/silverblue-main:${FEDORA_VERSION}
+FROM ${BASE_IMAGE}
 ARG FEDORA_VERSION
+ARG BASE_IMAGE
 ARG HARDWARE_PROFILE
 ENV SILVERLETTER_HARDWARE_PROFILE=${HARDWARE_PROFILE}
 
@@ -19,6 +21,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     mkdir -p /var/roothome && \
+    bash /ctx/05-package-baseline.sh && \
     /ctx/10-kmods.sh && \
     /ctx/15-packages.sh && \
     /ctx/16-toshy.sh && \

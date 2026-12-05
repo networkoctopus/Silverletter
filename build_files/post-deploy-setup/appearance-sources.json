@@ -1,0 +1,22 @@
+{
+  "MacTahoe-gtk-theme": {
+    "revision": "1e45e19f510edb8cde18fa84d6cd5319f60b086b",
+    "sha256": "8cc38bb4e19a9dcf6246f43e1210c949c691e00f692ff162a1cff743e409f589"
+  },
+  "WhiteSur-gtk-theme": {
+    "revision": "d5782652d412137e26fb8ff55b55a5572e4c6995",
+    "sha256": "9d8be3dca76f7be36dfb6513aa2c301be1ff265a9c1c4c1006b5ed0f89df29f1"
+  },
+  "MacTahoe-icon-theme": {
+    "revision": "839848b9a8a38a92a6936e30c4abe35cc6f2546d",
+    "sha256": "00cb36a3883e40687ade9f57a0c1dd3e14fda84b73efc69aa86e2be67f32ab0a"
+  },
+  "WhiteSur-icon-theme": {
+    "revision": "73d8040da51a9ed74e47c7366e7e9ff437601a5c",
+    "sha256": "96661649071d8a9664b40d42abea75286175234473106156e9a4b25f54e6cb0c"
+  },
+  "WhiteSur-cursors": {
+    "revision": "e190baf618ed95ee217d2fd45589bd309b37672b",
+    "sha256": "35c817c2c26bc4d2c06801cfe6c924a068ad771d3846c5203b04d1c893dd5664"
+  }
+}

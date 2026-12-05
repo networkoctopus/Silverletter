@@ -44,7 +44,7 @@ SUCCESS_FILE="$STATE_DIR/last-run-success"
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/silverletter"
 LOG_FILE="$LOG_DIR/initial-setup.log"
 FIREFOX_SENTINEL="${XDG_CONFIG_HOME:-$HOME/.config}/mactahoe/.firefox-done"
-FIREFOX_REPO="/usr/share/MacTahoe-gtk-theme"
+APPEARANCE_HELPER=/usr/libexec/silverletter-appearance
 TOSHY_CONFIG="$HOME/.config/toshy/toshy_config.py"
 
 FLATPAKS=()
@@ -303,7 +303,9 @@ if [[ "$TOSHY_INSTALLED_NOW" == true ]]; then
 fi
 
 if [[ "$INSTALL_DESKTOP_THEME" == true ]]; then
-    progress 53 "Applying the WhiteSur and MacTahoe desktop theme…"
+    progress 53 "Downloading and installing the optional desktop appearance…"
+    "$APPEARANCE_HELPER" desktop >> "$LOG_FILE" 2>&1 || \
+        fail "The desktop appearance could not be installed. Check your connection and retry."
 
     gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || \
         fail "GNOME dark style could not be enabled."
@@ -337,6 +339,8 @@ fi
 if [[ "$INSTALL_FIREFOX" == true ]] && \
     { [[ ! -f "$FIREFOX_SENTINEL" ]] || ! firefox_styling_applied; }; then
     progress 55 "Preparing Firefox for MacTahoe styling…"
+    FIREFOX_REPO=$("$APPEARANCE_HELPER" firefox 2>> "$LOG_FILE") || \
+        fail "The Firefox appearance files could not be downloaded. Check your connection and retry."
 
     if firefox_is_running; then
         confirm_firefox_closed
@@ -399,6 +403,8 @@ fi
 if [[ "$REMOVE_FIREFOX" == true ]]; then
     if firefox_profile_initialized; then
         progress 55 "Removing MacTahoe Firefox styling…"
+        FIREFOX_REPO=$("$APPEARANCE_HELPER" firefox 2>> "$LOG_FILE") || \
+            fail "The Firefox appearance files could not be prepared. Check your connection and retry."
         firefox_is_running && confirm_firefox_closed
 
         FIREFOX_REMOVE_TMP=$(mktemp -d)
@@ -496,5 +502,5 @@ if [[ "$REMOVE_TOSHY" == true || "$REMOVE_FIREFOX" == true || "$REVERT_DESKTOP_T
 else
     progress 100 "Setup complete. The selected components are ready."
 fi
-printf '\nMacTahoe and WhiteSur themes are available in GNOME Tweaks under Appearance.\n'
+printf '\nDownloaded desktop themes can be selected in GNOME Tweaks under Appearance.\n'
 wait_to_close

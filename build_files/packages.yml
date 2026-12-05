@@ -58,12 +58,50 @@ toshy_deps:
   - vte291-gtk4
   - zenity
 
-# Theme native dependencies
+# Cleanup candidates introduced transitively by builds, not an install list.
+# Base-provided copies are preserved.
+image_build_deps:
+  - yq
+  - kernel-devel
+  - kernel-devel-matched
+  - kernel-headers
+  - elfutils-libelf-devel
+  - openssl-devel
+  - glibc-devel
+  - autoconf
+  - automake
+  - make
+  - glib2-devel
+  - brotli-devel
+  - bzip2-devel
+  - gettext-common-devel
+  - gettext-devel
+  - graphite2-devel
+  - libX11-devel
+  - libXau-devel
+  - libXext-devel
+  - libXrender-devel
+  - libblkid-devel
+  - libffi-devel
+  - libicu-devel
+  - libmount-devel
+  - libpng-devel
+  - libselinux-devel
+  - libsepol-devel
+  - libxcb-devel
+  - libxcrypt-devel
+  - libxml2-devel
+  - lzo-devel
+  - pcre2-devel
+  - pixman-devel
+  - sysprof-capture-devel
+  - xorg-x11-proto-devel
+  - xz-devel
+  - zlib-ng-compat-devel
+
+# Optional user appearance is installed from prebuilt upstream assets by Setup.
 theme_deps:
   - gnome-tweaks
-  - ImageMagick
-  - sassc
-  - glib2-devel
 
   # uupd
 update_deps:

@@ -1,0 +1,13 @@
+layers already present: 61; layers needed: 4 (247.8 MB)
+Deploying...done (24 seconds)
+Pruned images: 1 (layers: 259, objsize: 1.4 GB)
+Queued for next boot: ghcr.io/networkoctopus/silverletter-macbook9:slim-testing-zstd
+  Version: slim-testing.20261205
+  Digest: sha256:d9401e68172983fff37fefbf9a2e8237756723d28e2e22fe7f0f5e71c83dd12c
+Total new layers: 65    Size: 3.0 GB
+Removed layers:   4     Size: 247.8 MB
+Added layers:     4     Size: 247.8 MB
+
+real	1m53.947s
+user	0m0.012s
+sys	0m0.018s

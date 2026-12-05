@@ -104,17 +104,7 @@ if [[ "$HARDWARE_PROFILE" == "macbookair7" ]]; then
     rm -rf /tmp/mbpfan
 fi
 
-# Remove build-time-only kmod toolchain (gcc/make/binutils cleaned by autoremove)
-if [[ "$HARDWARE_PROFILE" == "macbook9" ]]; then
-    dnf5 remove -y patch elfutils-libelf-devel openssl-devel
-fi
-dnf5 remove -y \
-    kernel-devel \
-    kernel-devel-matched \
-    kernel-headers
-
-### Clean up packages
-dnf5 autoremove -y
+# Build-only additions are removed by the final, base-protected cleanup.
 
 ### Cleanup up akmods temp file
 rm -rf /var/cache/akmods /var/tmp/akmods-common /run/akmods /run/dnf

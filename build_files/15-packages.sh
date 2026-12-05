@@ -1,19 +1,18 @@
 #!/bin/bash
 set -ouex pipefail
 
-# Preserve packages already provided by the base/hardware setup when pruning
-# Toshy's build-only additions at the end of this same Containerfile RUN.
-rpm -qa --qf '%{NAME}\n' | sort -u > /tmp/silverletter-base-packages
+test -s /tmp/silverletter-base-packages
 
 ### Enable ublue-os/packages COPR for any packages that come from there
 dnf5 -y copr enable ublue-os/packages
 
 ### Remove a few packages that are not needed in the container
-dnf5 remove -y htop nvtop
+# These are the only user-requested exceptions to base RPM preservation.
+dnf5 --setopt=clean_requirements_on_remove=False remove -y htop nvtop hwloc-libs
 
 ### Install packages from packages.yml
 dnf5 install -y yq && \
-    yq eval '.[][]' /ctx/packages.yml | xargs dnf5 install -y --skip-unavailable
+    yq eval 'del(.image_build_deps) | .[][]' /ctx/packages.yml | xargs dnf5 install -y --skip-unavailable
 
 # These are required for Toshy's dependency build and interactive setup logging.
 # Do not silently ship an image without them when using --skip-unavailable.

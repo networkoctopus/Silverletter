@@ -1,11 +1,13 @@
 # Allow build scripts to be referenced without being copied into the final image
 ARG FEDORA_VERSION=44
+ARG BASE_IMAGE=quay.io/fedora-asahi-remix-atomic-desktops/silverblue:${FEDORA_VERSION}
 
 FROM scratch AS ctx
 COPY build_files /
 
-FROM quay.io/fedora-asahi-remix-atomic-desktops/silverblue:${FEDORA_VERSION}
+FROM ${BASE_IMAGE}
 ARG FEDORA_VERSION
+ARG BASE_IMAGE
 
 ### SHARED DESKTOP CUSTOMISATIONS
 # Apple silicon hardware support, power configuration, fixes, and initramfs are
@@ -15,6 +17,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     mkdir -p /var/roothome && \
+    bash /ctx/05-package-baseline.sh && \
     /ctx/15-packages.sh && \
     /ctx/16-toshy.sh && \
     /ctx/35-mactahoe-theme.sh && \

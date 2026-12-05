@@ -42,6 +42,11 @@ rm -f "$PUNGI_CONF" "$GENERATED_FLATPAKS"
 install -Dm755 /ctx/post-deploy-setup/post-deploy-setup.sh \
     /usr/libexec/silverletter-post-deploy-setup.sh
 
+install -Dm755 /ctx/post-deploy-setup/appearance.py \
+    /usr/libexec/silverletter-appearance
+install -Dm644 /ctx/post-deploy-setup/appearance-sources.json \
+    /usr/share/silverletter/appearance-sources.json
+
 install -Dm755 /ctx/post-deploy-setup/post-deploy-setup-launch.sh \
     /usr/libexec/silverletter-post-deploy-setup-launch.sh
 

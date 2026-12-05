@@ -1,84 +1,11 @@
 #!/bin/bash
 set -ouex pipefail
 
-### Clone MacTahoe GTK theme
-# Keep the repo so tweaks.sh can find Firefox CSS source files at first-login
-REPO_DIR="/usr/share/MacTahoe-gtk-theme"
-git clone --depth=1 https://github.com/vinceliuice/MacTahoe-gtk-theme.git "$REPO_DIR"
-
-### Install the official prebuilt light and dark GTK themes system-wide.
-# Using upstream's release archives avoids running its interactive source
-# installer during the image build.
-mkdir -p /usr/share/themes
-cd "$REPO_DIR"
-tar -xJf release/MacTahoe-Light.tar.xz -C /usr/share/themes
-tar -xJf release/MacTahoe-Dark.tar.xz -C /usr/share/themes
-
-# Fail the image build if upstream returned success without producing the two
-# variants advertised as available in the image.
-test -f /usr/share/themes/MacTahoe-Light/gtk-3.0/gtk.css
-test -f /usr/share/themes/MacTahoe-Dark/gtk-3.0/gtk.css
-test -f /usr/share/themes/MacTahoe-Light/gnome-shell/gnome-shell.css
-test -f /usr/share/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
-
-### Install the WhiteSur light and dark GTK/Shell themes system-wide.
-# Extract the optional desktop themes; keep GDM's stock GNOME theme.
-WHITESUR_REPO_DIR="/tmp/WhiteSur-gtk-theme"
-git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git \
-    "$WHITESUR_REPO_DIR"
-tar -xJf "$WHITESUR_REPO_DIR/release/WhiteSur-Light.tar.xz" -C /usr/share/themes
-tar -xJf "$WHITESUR_REPO_DIR/release/WhiteSur-Dark.tar.xz" -C /usr/share/themes
-
-test -f /usr/share/themes/WhiteSur-Light/gtk-3.0/gtk.css
-test -f /usr/share/themes/WhiteSur-Dark/gtk-3.0/gtk.css
-test -f /usr/share/themes/WhiteSur-Light/gnome-shell/gnome-shell.css
-test -f /usr/share/themes/WhiteSur-Dark/gnome-shell/gnome-shell.css
-
-rm -rf "$WHITESUR_REPO_DIR"
-
-### Install the companion icon and cursor themes system-wide.
-ICON_REPO_DIR="/tmp/MacTahoe-icon-theme"
-git clone --depth=1 https://github.com/vinceliuice/MacTahoe-icon-theme.git \
-    "$ICON_REPO_DIR"
-mkdir -p /usr/share/icons
-"$ICON_REPO_DIR/install.sh" -d /usr/share/icons
-
-# Verify the default, light, and dark entries are visible to theme selectors.
-for variant in MacTahoe MacTahoe-light MacTahoe-dark; do
-    test -f "/usr/share/icons/$variant/index.theme"
-    test -e "/usr/share/icons/$variant/cursors/default"
-done
-rm -rf "$ICON_REPO_DIR"
-
-### Install the optional WhiteSur icon and cursor packs system-wide.
-WHITESUR_ICON_REPO_DIR="/tmp/WhiteSur-icon-theme"
-git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git \
-    "$WHITESUR_ICON_REPO_DIR"
-"$WHITESUR_ICON_REPO_DIR/install.sh" -d /usr/share/icons
-rm -rf "$WHITESUR_ICON_REPO_DIR"
-
-WHITESUR_CURSOR_REPO_DIR="/tmp/WhiteSur-cursors"
-git clone --depth=1 https://github.com/vinceliuice/WhiteSur-cursors.git \
-    "$WHITESUR_CURSOR_REPO_DIR"
-
-# Match MacTahoe's combined layout: each selectable icon variant also carries
-# the cursor assets, rather than exposing a cursor-only entry in icon pickers.
-for variant in WhiteSur WhiteSur-light WhiteSur-dark; do
-    cp -a "$WHITESUR_CURSOR_REPO_DIR/dist/cursors" \
-        "/usr/share/icons/$variant/cursors"
-    test -f "/usr/share/icons/$variant/index.theme"
-    test -e "/usr/share/icons/$variant/cursors/default"
-done
-rm -rf "$WHITESUR_CURSOR_REPO_DIR"
-
-### Install the paired GNOME wallpapers system-wide.
-# GNOME selects filename-dark/picture-uri-dark whenever dark mode is active.
-mkdir -p /usr/share/backgrounds /usr/share/gnome-background-properties
-./wallpaper/install-gnome-backgrounds.sh
-test -f /usr/share/backgrounds/MacTahoe/MacTahoe-day.jpeg
-test -f /usr/share/backgrounds/MacTahoe/MacTahoe-night.jpeg
-test -f /usr/share/gnome-background-properties/MacTahoe.xml
-rm -rf "$REPO_DIR/.git"
+# Keep only the small wallpaper pair in the image. Optional themes, icons,
+# cursors and Firefox helpers are downloaded by Setup into user storage.
+XDG_CACHE_HOME=/tmp/silverletter-appearance-cache \
+    python3 /ctx/post-deploy-setup/appearance.py wallpapers --destination /usr/share
+rm -rf /tmp/silverletter-appearance-cache
 
 ### Keep the stock Adwaita desktop appearance for new users, with dark style
 # and the paired MacTahoe wallpaper. The first-run setup offers macOS-inspired styling.

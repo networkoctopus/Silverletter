@@ -268,6 +268,12 @@ class SetupWindow(Gtk.ApplicationWindow):
             return
 
         notes = ["The installation output will appear in this window."]
+        if "--desktop-theme" in arguments or "--firefox" in arguments:
+            notes.append(
+                "Optional appearance files are downloaded the first time and installed for your "
+                "account. An internet connection is needed; later setup can reuse the downloads. "
+                "Desktop styles can then be selected in GNOME Tweaks."
+            )
         if "--toshy" in arguments:
             notes.append(
                 "Toshy is included in the image. Setup enables it for your account and preserves "
@@ -352,7 +358,7 @@ class SetupWindow(Gtk.ApplicationWindow):
             else:
                 message = (
                     "The selected Silverletter components are installed.\n\n"
-                    "MacTahoe and WhiteSur themes are available in GNOME Tweaks under Appearance."
+                    "Downloaded desktop themes are available in GNOME Tweaks under Appearance."
                 )
             self._show_result(True, message)
         else:

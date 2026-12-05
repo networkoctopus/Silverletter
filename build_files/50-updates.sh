@@ -15,8 +15,9 @@ echo "rpm-ostree automatic updates disabled"
 # Remove Fedora's filtered Flathub integration, install the official Flathub
 # descriptor, and replace Fedora's first-boot Flatpak service. The replacement
 # also removes Fedora remotes preserved in /var from an earlier image.
-if rpm -q fedora-flathub-remote >/dev/null 2>&1; then
-    dnf5 remove -y fedora-flathub-remote
+if rpm -q fedora-flathub-remote >/dev/null 2>&1 && \
+    ! grep -Fxq fedora-flathub-remote /tmp/silverletter-base-packages; then
+    dnf5 --setopt=clean_requirements_on_remove=False remove -y fedora-flathub-remote
 fi
 
 mkdir -p /etc/flatpak/remotes.d

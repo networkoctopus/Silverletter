@@ -39,7 +39,17 @@ case "$profile" in
         compgen -G '/usr/lib/firmware/brcm/brcmfmac4350c2-pcie.bin*'
         test "$(modinfo -k "$kernel_version" -n snd_hda_codec_cs420x)" = \
             "/lib/modules/${kernel_version}/updates/snd-hda-codec-cs420x.ko"
-        test -f /usr/share/wireplumber/wireplumber.conf.d/51-macbook-cs4208-softvol.conf
+        test "$(modinfo -k "$kernel_version" -F silverletter_audio_fix snd_hda_codec_cs420x)" = \
+            weegee-20261119.01-v1
+        test "$(modinfo -k "$kernel_version" -F silverletter_audio_source snd_hda_codec_cs420x)" = \
+            3a404c2a89edc7a16c431419b6f0bdd508db358f
+        test ! -e /usr/share/wireplumber/wireplumber.conf.d/51-macbook-cs4208-softvol.conf
+        test -s /usr/share/wireplumber/wireplumber.conf.d/51-macbook91-cs4208.conf
+        test -s /usr/share/macbook91-cs4208/acp/macbook91-cs4208.conf
+        test -s /usr/share/macbook91-cs4208/acp/macbook91-output-speaker.conf
+        grep -Fxq 'paths-output = /usr/share/macbook91-cs4208/acp/macbook91-output-speaker' \
+            /usr/share/macbook91-cs4208/acp/macbook91-cs4208.conf
+        test -s /usr/share/licenses/macbook91-cs4208/LICENSE
         test "$(modinfo -k "$kernel_version" -n bluetooth)" = \
             "/lib/modules/${kernel_version}/updates/bluetooth.ko"
         test "$(modinfo -k "$kernel_version" -F silverletter_bt_fix bluetooth)" = \

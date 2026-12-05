@@ -10,6 +10,10 @@ dnf5 remove -y htop nvtop
 ### Install packages from packages.yml
 dnf5 install -y yq && \
     yq eval '.[][]' /ctx/packages.yml | xargs dnf5 install -y --skip-unavailable
+
+# These are required for Toshy's dependency build and interactive setup logging.
+# Do not silently ship an image without them when using --skip-unavailable.
+rpm -q wayland-protocols-devel util-linux-script
    
 ### ── GNOME Shell extensions (system-wide) ──
 GNOME_VERSION=$(rpm -q --queryformat '%{VERSION}' gnome-shell | cut -d. -f1)

@@ -29,8 +29,10 @@ toshy_deps:
   - python3-gobject
   - python3-tkinter
   - systemd-devel
+  - util-linux-script
   - vte291-gtk4
   - wayland-devel
+  - wayland-protocols-devel
   - zenity
 
 # Theme native dependencies

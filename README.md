@@ -34,6 +34,7 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## What's in this image - credits to the maintainers of these projects
 
 - A mostly stock Fedora Silverblue experience using Universal Blue's [`silverblue-main`](https://github.com/ublue-os/main) base image
+- Stock GNOME login screen (GDM)
 - MacBook Air Broadcom Wi-Fi from [Universal Blue akmods](https://github.com/ublue-os/akmods); Intel Mac camera support from the [FaceTime HD driver](https://github.com/patjak/facetimehd) and [firmware extractor](https://github.com/patjak/facetimehd-firmware)
 - The MacBook9,1 image uses Fedora's in-tree Broadcom Wi-Fi driver and a pinned [Weegee CS4208 audio driver](https://github.com/Weegee/macbook91-cs4208-pub), with initialization code inherited from [leifliddy's MacBook audio driver](https://github.com/leifliddy/macbook12-audio-driver).
 - Thunderbolt power tuning*, PCIe ASPM tuning, firmware compatibility tweaks, [PowerTOP](https://github.com/fenrus75/powertop) tuning, Wi-Fi power saving enable by default
@@ -46,8 +47,12 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## Optional items
 
 - macOS style keyboard remapping provided by [Toshy](https://github.com/RedBearAK/Toshy)
-- macOS inspired desktop and Firefox theming from [WhiteSur GTK, Shell, and GDM styling](https://github.com/vinceliuice/WhiteSur-gtk-theme) 
+- macOS inspired desktop and Firefox theming from [WhiteSur GTK and Shell styling](https://github.com/vinceliuice/WhiteSur-gtk-theme)
 - Setup app that adds/removes these items and can restore the default GNOME Flatpak apps from [Flathub](https://flathub.org/) aswell as replace existing ones with Flathub counterparts (The upstream image exchanges the Fedora flatpak repo for Flathub's) 
+
+Setup output, including Toshy's interactive installer output, is saved to
+`~/.local/state/silverletter/initial-setup.log` (or `$XDG_STATE_HOME/silverletter/initial-setup.log`
+when set). The log is replaced on each setup run; hidden password input is not recorded.
 
 ## Screenshot
 

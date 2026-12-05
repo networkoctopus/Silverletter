@@ -1,7 +1,6 @@
 #!/bin/bash
 # Install the per-user components selected by the image setup launcher.
-# Toshy's interactive output is shown directly in a terminal. Other setup
-# details are written to LOG_FILE.
+# Toshy's interactive output is shown in a terminal and recorded in LOG_FILE.
 
 set -uo pipefail
 
@@ -64,6 +63,7 @@ fi
 mkdir -p "$STATE_DIR" "$LOG_DIR"
 rm -f "$SUCCESS_FILE"
 : > "$LOG_FILE"
+chmod 600 "$LOG_FILE"
 
 progress() {
     printf '\n[%s%%] %s\n' "$1" "$2"
@@ -260,7 +260,8 @@ if [[ "$REMOVE_TOSHY" == true ]]; then
 
         progress 35 "Removing Toshy keyboard remapping…"
         cd "$TOSHY_REMOVE_TMP/Toshy" || fail "Could not open the Toshy uninstaller."
-        python3 ./setup_toshy.py uninstall
+        script --quiet --return --flush --append \
+            --command 'python3 ./setup_toshy.py uninstall' "$LOG_FILE"
         TOSHY_REMOVE_STATUS=$?
         cd "$HOME" || true
         rm -rf "$TOSHY_REMOVE_TMP"
@@ -286,11 +287,12 @@ if [[ "$INSTALL_TOSHY" == true ]] && ! toshy_is_installed; then
     progress 35 "Installing Toshy keyboard shortcuts…"
     cd "$TOSHY_TMP/toshy" || fail "Could not open the Toshy installer directory."
 
-    # Keep stdin and stdout attached directly to the terminal for sudo and
-    # Toshy's interactive questions.
-    SESSION_TYPE=wayland python3 ./setup_toshy.py install \
-        --override-distro silverblue \
-        --skip-native
+    # Preserve a terminal for sudo and Toshy's interactive questions while
+    # saving output. Record output only, so hidden password input is not logged.
+    # --return propagates the installer's exit status to the setup utility.
+    SESSION_TYPE=wayland script --quiet --return --flush --append \
+        --command 'python3 ./setup_toshy.py install --override-distro silverblue --skip-native' \
+        "$LOG_FILE"
     TOSHY_STATUS=$?
     [[ $TOSHY_STATUS -eq 0 ]] || \
         fail "Toshy installation failed. Review the output above."

@@ -22,7 +22,7 @@ test -f /usr/share/themes/MacTahoe-Light/gnome-shell/gnome-shell.css
 test -f /usr/share/themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
 
 ### Install the WhiteSur light and dark GTK/Shell themes system-wide.
-# Extract the prebuilt desktop themes before applying its separate GDM tweak.
+# Extract the optional desktop themes; keep GDM's stock GNOME theme.
 WHITESUR_REPO_DIR="/tmp/WhiteSur-gtk-theme"
 git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git \
     "$WHITESUR_REPO_DIR"
@@ -34,13 +34,6 @@ test -f /usr/share/themes/WhiteSur-Dark/gtk-3.0/gtk.css
 test -f /usr/share/themes/WhiteSur-Light/gnome-shell/gnome-shell.css
 test -f /usr/share/themes/WhiteSur-Dark/gnome-shell/gnome-shell.css
 
-# GDM is a system component, so install its WhiteSur theme during the image
-# build rather than asking an unprivileged user to modify it at first login.
-# Use the same MacTahoe day image as the default user desktop background.
-test -f "$REPO_DIR/wallpaper/MacTahoe-day.jpeg"
-USER=root HOME=/var/roothome \
-    "$WHITESUR_REPO_DIR/tweaks.sh" --silent-mode -g \
-    -b "$REPO_DIR/wallpaper/MacTahoe-day.jpeg"
 rm -rf "$WHITESUR_REPO_DIR"
 
 ### Install the companion icon and cursor themes system-wide.

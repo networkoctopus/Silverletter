@@ -27,6 +27,45 @@ Activity Indicator** in Extensions after upgrading. Existing user preferences
 are not rewritten. The Air's Thunderbolt indicator declares GNOME 51 support
 after source/API review, but still needs a desktop test on that hardware.
 
+## Slim image experiment
+
+Branch `slim-images` builds to the separate `slim-testing` tag. In GitHub
+Actions select this branch, your image variant, **publish**, and tag
+`slim-testing`. The normal `testing` and `latest` tags remain separate.
+
+This experiment preserves the base RPM inventory, except the intentionally
+excluded `htop`, `nvtop` and unused `hwloc-libs`. Newly added build dependencies
+are explicitly removed without autoremove. Each build records its pinned base
+reference and original package inventory in `/usr/share/silverletter/`.
+Images are repacked with the stock `rpm-ostree compose build-chunked-oci`
+command, format 2, its default layer limit, and ordinary gzip compression.
+The separate `zstd:chunked` comparison remains a follow-up; see [roadmap.md](roadmap.md).
+
+Optional MacTahoe/WhiteSur themes, icons, cursors and Firefox styling are now
+downloaded by **Silverletter Setup** when selected. Downloads use pinned
+revisions and SHA-256 checksums. Themes and icons install under your XDG data
+directory (`~/.local/share/themes` and `~/.local/share/icons` by default), with
+archives cached under `~/.cache/silverletter/appearance`. No theme compilation
+or administrator password is needed. Adwaita, stock GDM and the paired
+wallpapers remain available offline.
+
+When moving from an image with bundled optional themes, open Setup and apply
+the desktop appearance once to install your own copy. GNOME falls back to
+stock styling while those assets are absent. User-installed styles persist
+across image updates and rollbacks. Reverting appearance in Setup restores
+Adwaita and keeps downloaded styles available in Tweaks.
+
+After the MacBook9,1 registry build succeeds, switch when ready:
+
+```sh
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
+sudo systemctl reboot
+```
+
+Retain the previous deployment until hardware and Setup checks pass. Use
+`sudo bootc rollback` and reboot to return to it. No hardware driver, firmware
+or power-setting changes are part of this experiment.
+
 Instead of relegating my 11-year-old, 11-inch laptop to the gap in my couch - I wanted a reliable, modern and secure system with all necessary drivers included, kept close to its upstream base, and carefully tuned to **maximise battery life***.
 
 This began as a playground for bootc using the excellent [Universal Blue image-template](https://github.com/ublue-os/image-template). It became my daily driver in early 2026 and eventually felt worth sharing.
@@ -80,9 +119,9 @@ and verify the runtime build on each supported Fedora release. Each image also
 records its installed Python packages in
 `/usr/share/silverletter/toshy/installed-packages.txt`.
 
-Newly installed Toshy build-only packages are removed after the image's build
-steps finish. Packages already present before dependency installation are
-preserved, and native runtime libraries are explicit RPM dependencies. Cleanup
+Newly installed build-only packages are removed after the image's build
+steps finish. Packages already present in the original base are preserved
+(with the three exclusions above), and native runtime libraries are explicit RPM dependencies. Cleanup
 does not run autoremove; the build rechecks Toshy and the setup UI afterward.
 The removed package names and installed sizes are recorded in
 `/usr/share/silverletter/toshy/removed-build-packages.tsv`.

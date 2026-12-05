@@ -5,8 +5,8 @@ recorded below; deployment checks remain open until tested after boot.
 
 ## Next project: slimmer additions and standard image chunking
 
-Status: **plan and isolated build tag prepared; the image-content and chunking
-changes in this section are not implemented yet**. Work starts from `f5b0bdb`
+Status: **content changes locally validated; final container-based repacking
+validation is still in progress**. Work starts from `f5b0bdb`
 on branch `slim-images`. Keep implementation in small, separately testable
 commits, with the same shared behavior for all image variants.
 
@@ -27,15 +27,15 @@ commits, with the same shared behavior for all image variants.
 
 ### 1. Establish the base-preservation boundary
 
-- [ ] Record the exact base image digest and its RPM inventory before **any**
+- [x] Record the exact base image digest and its RPM inventory before **any**
   Silverletter build steps, including hardware module compilation. Compare the
   final RPM set with that inventory; reject unintended loss of base packages.
   Normal dependency upgrades are allowed, with replacements reviewed.
-- [ ] Restore existing base removals: the inspected Fedora 45 image lacks
-  `htop`, `nvtop`, and `hwloc-libs` from its base. Audit the explicit removals in
-  `15-packages.sh` and blanket autoremove in `10-kmods.sh`; cleanup must apply
-  only to additions needed for building, not to the underlying desktop.
-- [ ] Retain the existing explicit build/runtime separation and post-cleanup
+- [x] Preserve the user-requested exclusions: `htop`, `nvtop`, and unused
+  `hwloc-libs` remain removed. These are the only exceptions to the base RPM
+  guard. Remove blanket autoremove from hardware compilation and defer its
+  build-only cleanup until all compilation has finished.
+- [x] Retain the existing explicit build/runtime separation and post-cleanup
   checks. Audit additional Silverletter build leftovers such as `yq`,
   `gdb-minimal`, and newly introduced headers/tools using the base inventory
   and their runtime consumers. Do not remove base-provided copies.
@@ -44,27 +44,28 @@ commits, with the same shared behavior for all image variants.
 
 ### 2. Download optional appearance components through Setup
 
-- [ ] Remove bundled optional MacTahoe/WhiteSur themes, icon/cursor packs, and
+- [x] Remove bundled optional MacTahoe/WhiteSur themes, icon/cursor packs, and
   the large theme source checkout from the image recipe. Keep the small paired
   wallpapers and ordinary default desktop settings if useful.
-- [ ] Have Setup fetch versioned upstream archives only when the user selects
+- [x] Have Setup fetch versioned upstream archives only when the user selects
   desktop/icon or Firefox styling. Prefer prebuilt theme assets and upstream
   installers with a user destination; do not compile themes in the deployed OS.
-  Download only the selected preset's assets/variants where upstream supports
-  that choice. Verify downloads before changing active settings.
-- [ ] Install to standard per-user paths such as
+  Desktop appearance retains the existing four GTK/Shell choices and both
+  icon packs using upstream's default variants. Firefox downloads only its
+  source archive. Verify downloads before changing active settings.
+- [x] Install to standard per-user paths such as
   `${XDG_DATA_HOME:-~/.local/share}/themes` and `.../icons`. Cache the selected
   upstream assets/helpers in user storage so repeat application and removal
   can work offline after the first successful download. Avoid a new background
   updater or package-management subsystem.
-- [ ] Preserve the existing style choices and upstream installation/removal
+- [x] Preserve the existing style choices and upstream installation/removal
   behavior where practical. Update Setup text to explain the first download,
   and apply a style only after its assets are present. A failed download should
   leave the current appearance usable.
-- [ ] For an existing installation whose image-provided optional theme has
+- [x] For an existing installation whose image-provided optional theme has
   disappeared, support reapplying it through Setup. Rely on stock appearance
   fallback rather than silently downloading at every login.
-- [ ] Drop theme build utilities only when introduced by Silverletter and no
+- [x] Drop theme build utilities only when introduced by Silverletter and no
   longer required. In particular, preserve base ImageMagick/printing support
   and system GTK/GI components needed by the setup app.
 - [ ] Test fresh-user installation, repeated setup, failure/retry, appearance
@@ -73,12 +74,12 @@ commits, with the same shared behavior for all image variants.
 
 ### 3. Use native OCI layer chunking first
 
-- [ ] Prototype the maintained
+- [x] Prototype the maintained
   [`rpm-ostree compose build-chunked-oci`](https://coreos.github.io/rpm-ostree/build-chunked-oci/)
   command against the local built image. Prefer it over reviving the commented
   legacy rechunk action or adding our own packing algorithm. Upstream lists
   the command among experimental features; validate its output before adoption.
-- [ ] Use `--bootc --format-version=2`; leave the maximum layer count at its
+- [x] Use `--bootc --format-version=2`; leave the maximum layer count at its
   standard default of 64. Format 2 is upstream's documented choice for
   reproducible parent-directory metadata. Keep ordinary/default gzip
   compression for the first chunking comparison.
@@ -112,7 +113,7 @@ files hidden in older image layers.
 - [ ] Compare a native-chunked image pushed using stock Podman/Buildah
   `--compression-format=zstd:chunked`, retaining the normal compression level.
   Use OCI manifests, preserve chunk annotations, and verify the actual remote
-  manifest. The existing workflow currently requests Docker-format output.
+  manifest. The experimental workflow now requests OCI output.
 - [ ] Publish the comparison as `slim-testing-zstd`, leaving `slim-testing`
   available for the gzip comparison. Test the consumer versions/backends used
   by every supported variant before selecting a common publishing default.
@@ -125,8 +126,7 @@ files hidden in older image layers.
 ### Build, deployment, and acceptance
 
 The manual workflow already accepts any branch and a tag. On this branch its
-tag default is `slim-testing`; publishing remains off by default. This plan
-commit does **not** make a smaller or rechunked image yet.
+tag default is `slim-testing`; publishing remains off by default.
 
 | Variant | Experimental image |
 | --- | --- |
@@ -144,9 +144,67 @@ sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
 # Reboot when ready, then validate the deployment.
 ```
 
-- [ ] Inspect a local build before pushing implementation changes, following
+- [x] Inspect a local build before pushing implementation changes, following
   the established workflow. Run base-RPM preservation, bootc lint, Toshy and
   setup UI checks, uupd validation, and existing hardware checks.
+
+### Local implementation results (2026-12-05)
+
+- The full Fedora 45 MacBook9,1 build passed bootc lint (14 checks, one skip).
+  A separate read-only inspection passed original-base RPM preservation,
+  Toshy bindings/GUI/dependency checks, native XKB/Wayland calls, Setup UI
+  imports, uupd payload/loadable-schema checks, and the complete hardware and
+  initramfs validator. All 1,630 original base package names are preserved
+  apart from the three explicitly approved exclusions.
+- The explicit final cleanup removes 53 build RPMs (488.2 MiB of installed
+  payload). This includes kernel development packages already removed by the
+  old recipe. Compared with the prior inspected image, 35 more RPMs are absent
+  (72.5 MiB). Three small build dependencies remain newly installed after
+  dropping blanket autoremove: `bison`, `flex`, `libzstd-devel` (4.5 MiB in
+  total). Audit their consumers before a further cleanup pass.
+- Keep `flatpak-builder` and its `debugedit`, binutils, and `gdb-minimal`
+  dependency chain. Removing the latter would cascade into Flatpak Builder.
+  Preserve base ImageMagick and its printing/accessibility consumers.
+- Before chunking, Podman reports 8,035.9 MiB across 262 image layers versus
+  8,296.2 MiB for the prior image, a reduction of 260.3 MiB. This is aggregate
+  uncompressed image-layer data, not a registry transfer or deployed disk
+  measurement. The icon-directory block estimates above overstate unique
+  file bytes and must not be added to this measured reduction.
+- The original-image native chunking prototype produced 65 layers (64 data
+  chunks plus metadata), preserved container configuration, and passed bootc
+  lint. Its gzip manifest reports 3,005.7 MiB of compressed layer payload.
+- The Python regression suite passes 16 tests, and hardware-gating and shell/
+  workflow syntax checks pass. The downloader tests cover cache reuse while
+  offline, checksum rejection, corrupted-cache repair, safe extraction, and
+  repeat preparation of Firefox helpers.
+- A disposable, network-disabled container with a fresh user passed the real
+  Setup backend's desktop/Firefox installation, repeated desktop installation,
+  Adwaita reset, Firefox removal, and Firefox reapplication. All downloads were
+  preseeded from the pinned, verified archives; no existing host settings were
+  touched. The test supplies a terminal type and explicit upstream target user
+  because a container's `logname` and terminal differ from a GNOME login.
+- The chunking wrapper uses a disposable Fedora tool container and ordinary
+  OCI/container-storage transports rather than sharing the runner's Podman
+  database. Large temporary archives use disk-backed `/var/tmp` by default
+  (or `TMPDIR`), avoiding the host's small `/tmp` quota. Allow substantial free
+  disk space for the input archive, container store, temporary OSTree repo,
+  and output image while repacking.
+  Its storage and temporary repository use isolated disk bind mounts; native
+  output goes directly to OCI. Cleanup runs in Podman's user namespace so it
+  can remove files owned by container users. The rootless cleanup permission
+  check passed. The first-build path successfully accepts an unchunked source
+  through the native `--previous-build` option without requiring a registry tag.
+- At this checkpoint, final slim-image gzip export is still running locally.
+  Do not treat the workflow itself or the final repacked image as fully
+  validated until post-repacking checks pass. The validated content commit is
+  `ed7a8d2`. Resume logs are under the sibling `.toshy-packaging` directory:
+  `macbook9-slim-build.log`, `slim-image-check.log`,
+  `slim-appearance-integration.log`, and `slim-chunk-final-build.log`.
+  The local source image is `localhost/silverletter-macbook9:slim-check`;
+  the repacking target is `localhost/silverletter-macbook9:slim-chunk-check`.
+- New physical deployment, update/rollback, successive-build reuse, and full
+  MacBook Air/Asahi builds remain acceptance checks. Earlier Fedora 44 checks
+  below describe the previous cleanup implementation, not a new ARM build.
 - [ ] Recheck hardware artifacts across image variants. Physical testing must
   cover the existing audio/suspend, keyboard/trackpad, Wi-Fi/Bluetooth and
   camera behavior; slimming must not change their modules, firmware or rules.

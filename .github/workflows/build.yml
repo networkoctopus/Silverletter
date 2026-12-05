@@ -67,6 +67,12 @@ jobs:
     steps:
       - name: Prepare environment
         run: |
+          # Some dispatch clients show the default branch's input defaults.
+          # Keep this experiment from overwriting the regular release tags.
+          if [[ "$GITHUB_REF" == "refs/heads/slim-images" && "$PUBLISH_IMAGE" == "true" && "$DEFAULT_TAG" != slim-testing* ]]; then
+            echo '::error::Publish slim-images using a slim-testing tag.'
+            exit 1
+          fi
           # Lowercase the image uri
           echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
           IMAGE_NAME="silverletter"
@@ -89,6 +95,7 @@ jobs:
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-toshy.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-uupd-packaging.py
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test-appearance.py
           bash -n build_files/16-toshy.sh build_files/toshy/cleanup-build-deps.sh build_files/uupd/install-v2.sh build_files/post-deploy-setup/post-deploy-setup.sh
 
       # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
@@ -96,11 +103,10 @@ jobs:
         if: matrix.variant != 'asahi'
         uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
 
-      - name: Install ARM build dependencies
-        if: matrix.variant == 'asahi'
+      - name: Install container build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y buildah podman
+          sudo apt-get install -y buildah podman skopeo
 
       - name: Get current date
         id: date
@@ -144,6 +150,18 @@ jobs:
           sep-tags: " "
           sep-annotations: " "
 
+      - name: Resolve base image digest
+        id: base
+        shell: bash
+        run: |
+          version=$(sed -n 's/^ARG FEDORA_VERSION=//p' "$CONTAINERFILE")
+          base=$(sed -n 's/^ARG BASE_IMAGE=//p' "$CONTAINERFILE")
+          base=${base//\$\{FEDORA_VERSION\}/$version}
+          buildah pull "$base"
+          digest=$(buildah inspect --type image --format '{{.FromImageDigest}}' "$base")
+          test -n "$digest"
+          echo "reference=${base%:*}@$digest" >> "$GITHUB_OUTPUT"
+
       - name: Build Image
         id: build_image
         uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3
@@ -155,31 +173,27 @@ jobs:
           image: ${{ env.IMAGE_NAME }}
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
-          oci: false
+          build-args: |
+            BASE_IMAGE=${{ steps.base.outputs.reference }}
+          oci: true
 
-      # Rechunk is a script that we use on Universal Blue to make sure there isnt a single huge layer when your image gets published.
-      # This does not make your image faster to download, just provides better resumability and fixes a few errors.
-      # Documentation for Rechunk is provided on their github repository at https://github.com/hhd-dev/rechunk
-      # You can enable it by uncommenting the following lines:
-      # - name: Run Rechunker
-      #   id: rechunk
-      #   uses: ublue-os/legacy-rechunk@a925083d9af7cb04b3e2a6e8c01bfa495f38b710 # v1.0.0
-      #   with:
-      #     rechunk: 'ghcr.io/ublue-os/legacy-rechunk:v1.0.0-x86_64'
-      #     ref: "localhost/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     prev-ref: "${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}"
-      #     skip_compression: true
-      #     version: ${{ env.CENTOS_VERSION }}
-      #     labels: ${{ steps.metadata.outputs.labels }} # Rechunk strips out all the labels during build, this needs to be reapplied here with newline separator
-
-      # This is necessary so that the podman socket can find the rechunked image on its storage
-      # - name: Load in podman and tag
-      #   run: |
-      #     IMAGE=$(podman pull ${{ steps.rechunk.outputs.ref }})
-      #     sudo rm -rf ${{ steps.rechunk.outputs.output }}
-      #     for tag in ${{ steps.metadata.outputs.tags }}; do
-      #       podman tag $IMAGE ${{ env.IMAGE_NAME }}:$tag
-      #     done
+      - name: Chunk image with rpm-ostree defaults
+        shell: bash
+        run: |
+          previous=""
+          reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          if skopeo inspect "docker://$reference" >/dev/null 2>&1; then
+            previous="$reference"
+          fi
+          bash scripts/chunk-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "localhost/${IMAGE_NAME}:chunked" "$previous"
+          for tag in ${{ steps.metadata.outputs.tags }}; do
+            podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:$tag"
+          done
+          podman run --rm --read-only --tmpfs /tmp --tmpfs /run \
+            --security-opt label=disable --volume "$PWD/build_files:/ctx:ro" \
+            --volume "$PWD/tests:/tests:ro" "localhost/${IMAGE_NAME}:chunked" \
+            bash /tests/test-image.sh
 
       # Automatic publishing is limited to the default branch. Manual runs may
       # also publish when explicitly requested through the workflow input.
@@ -204,7 +218,8 @@ jobs:
           tags: ${{ steps.metadata.outputs.tags }}
           username: ${{ env.REGISTRY_USER }}
           password: ${{ env.REGISTRY_PASSWORD }}
-          #extra-args: --compression-format=zstd:chunked #disabled until such time that bootc supports zstd:chunked
+          # Keep ordinary gzip for the initial native chunking trial.
+          extra-args: --compression-format=gzip
           
       # This section is optional and only needs to be enabled if you plan on distributing
       # your project for others to consume. You will need to create a public and private key

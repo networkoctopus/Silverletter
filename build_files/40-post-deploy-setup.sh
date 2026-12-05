@@ -1,6 +1,9 @@
 #!/bin/bash
 set -ouex pipefail
 
+# Nonfunctional marker for comparing image-update transfers across branches.
+install -Dm644 /ctx/update-probe.txt /usr/share/silverletter/update-probe.txt
+
 ### ── Per-user first-login setup ──
 # Waits for GNOME Initial Setup to finish, then installs Toshy, applies the
 # Firefox styling, and restores the standard GNOME Flatpaks.

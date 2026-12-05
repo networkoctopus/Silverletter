@@ -2,7 +2,7 @@
   "uuid": "thunderbolt@silverletter.local",
   "name": "Silverletter Thunderbolt",
   "description": "Manually control the experimental Thunderbolt port.",
-  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
   "url": "https://github.com/networkoctopus/Silverletter",
-  "version": 22
+  "version": 23
 }

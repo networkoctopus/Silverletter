@@ -5,7 +5,27 @@
 
 **A love letter to 'old' hardware, delivered as a bootc image**
 
-Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). It currently tracks [Fedora 44](https://fedoraproject.org).
+Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). The Intel images on `main` currently track Fedora 44. This `testing` branch evaluates Fedora 45; the separate Asahi variant remains on Fedora 44.
+
+## Fedora 45 testing
+
+Both Intel Containerfiles select `silverblue-main:45` and matching
+`akmods:main-45`. Build from `testing` with variant `macbook9` (or `x86` for
+the MacBook Air), publish enabled and tag `testing`. Do not publish this
+experiment as `latest` or merge it to `main` until build and physical checks pass.
+
+The inspected Fedora 45 base and akmods images both use kernel
+`7.3.6-300.fc45.x86_64`, within the audio integration's supported series.
+Image availability and kernel-series support do not establish that our packages,
+custom modules, themes or first-login setup work on Fedora 45. A full GitHub
+image build, followed by reboot and hardware/desktop checks, is required.
+Retain the known-working Fedora 44 deployment for rollback.
+
+Fedora 45 uses GNOME 51. The updater indicator uses its pinned GNOME 51 implementation
+and new ID; if you previously customized enabled extensions, enable **Uupd
+Activity Indicator** in Extensions after upgrading. Existing user preferences
+are not rewritten. The Air's Thunderbolt indicator declares GNOME 51 support
+after source/API review, but still needs a desktop test on that hardware.
 
 Instead of relegating my 11-year-old, 11-inch laptop to the gap in my couch - I wanted a reliable, modern and secure system with all necessary drivers included, kept close to its upstream base, and carefully tuned to **maximise battery life***.
 

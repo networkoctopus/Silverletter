@@ -40,6 +40,7 @@ install_github_extension() {
     local repo="$1"
     local ref="$2"
     local uuid="$3"
+    local source_folder="${4:-$uuid}"
 
     echo "Installing extension $uuid from $repo ($ref)..."
 
@@ -50,9 +51,14 @@ install_github_extension() {
     tar -xzf "$tmpdir/source.tar.gz" -C "$tmpdir"
 
     local source_dir
-    source_dir=$(find "$tmpdir" -type d -name "$uuid" -print -quit)
+    source_dir=$(find "$tmpdir" -type d -name "$source_folder" -print -quit)
     test -n "$source_dir"
-    cp -a "$source_dir" "${EXTENSIONS_DIR}/${uuid}"
+    # Upstream may rename its extension ID without renaming its source folder.
+    # GNOME requires the installed folder name to match metadata.json's UUID.
+    python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["uuid"] == sys.argv[1], "Extension UUID mismatch"; assert sys.argv[2] in d["shell-version"], "Unsupported GNOME Shell version"' \
+        "$uuid" "$GNOME_VERSION" < "$source_dir/metadata.json"
+    mkdir -p "${EXTENSIONS_DIR}/${uuid}"
+    cp -a "$source_dir/." "${EXTENSIONS_DIR}/${uuid}/"
     rm -rf "$tmpdir"
 
     echo "Done: $uuid"
@@ -63,7 +69,21 @@ install_extension 5060 "xremap@k0kubun.com"
 install_extension 1460 "Vitals@CoreCoding.com"
 install_extension 19   "user-theme@gnome-shell-extensions.gcampax.github.com"
 install_extension 307  "dash-to-dock@micxgx.gmail.com"
-install_github_extension "Vyachean/uupd-indicator" "refs/heads/main" "uupd-indicator@projectbluefin.io"
+# Keep the GNOME 49/50 (Asahi Fedora 44) implementation separate from the
+# renamed GNOME 51 implementation. Immutable refs avoid silently changing IDs
+# or supported Shell versions on a later image rebuild.
+case "$GNOME_VERSION" in
+    51)
+        UUPD_REF=6effd6c497ab7153dd41f64fd355ba8712ea63f7
+        UUPD_UUID=uupd-indicator@vyachean.github.io
+        ;;
+    *)
+        UUPD_REF=da457f74b3f50c19a574976e11c8926b63edef88
+        UUPD_UUID=uupd-indicator@projectbluefin.io
+        ;;
+esac
+install_github_extension "Vyachean/uupd-indicator" "$UUPD_REF" "$UUPD_UUID" \
+    "uupd-indicator@projectbluefin.io"
 
 # Fix permissions so all users can read extensions
 chmod -R a+rX /usr/share/gnome-shell/extensions/
@@ -88,9 +108,9 @@ glib-compile-schemas /usr/share/glib-2.0/schemas
 mkdir -p /etc/dconf/profile /etc/dconf/db/local.d
 printf 'user-db:user\nsystem-db:local\n' > /etc/dconf/profile/user
 
-cat > /etc/dconf/db/local.d/00-extensions << 'EOF'
+cat > /etc/dconf/db/local.d/00-extensions << EOF
 [org/gnome/shell]
-enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'xremap@k0kubun.com', 'Vitals@CoreCoding.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'dash-to-dock@micxgx.gmail.com', 'uupd-indicator@projectbluefin.io']
+enabled-extensions=['appindicatorsupport@rgcjonas.gmail.com', 'xremap@k0kubun.com', 'Vitals@CoreCoding.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'dash-to-dock@micxgx.gmail.com', '${UUPD_UUID}']
 disable-user-extensions=false
 
 [org/gnome/shell/extensions/uupd-indicator]

@@ -6,7 +6,8 @@ recorded below; deployment checks remain open until tested after boot.
 ## Next project: slimmer additions and standard image chunking
 
 Status: **gzip build published and booted successfully on MacBook9,1;
-GitHub zstd:chunked comparison started; publication and client testing pending**.
+zstd comparison published, verifier compatibility fix prepared; signing and
+client testing pending**.
 Work starts from `f5b0bdb`
 on branch `slim-images`. Keep implementation in small, separately testable
 commits, with the same shared behavior for all image variants.
@@ -111,7 +112,7 @@ files hidden in older image layers.
   on 2026-09-30, after the composefs-rs decoder fix. Upstream tested both OSTree
   and composefs backends. The installed bootc 1.17.1 tag contains that merge;
   cached search results calling the bug open were stale.
-- [ ] Compare a native-chunked image pushed using stock Podman/Buildah
+- [x] Compare a native-chunked image pushed using stock Podman/Buildah
   `--compression-format=zstd:chunked`, retaining the normal compression level.
   Use OCI manifests, preserve chunk annotations, and verify the actual remote
   manifest. The experimental workflow now requests OCI output.
@@ -147,10 +148,30 @@ gzip source digest, comparison digest, compressed layer sizes, and size delta.
 Only lightweight Python/manifest and workflow syntax checks were run locally;
 the actual conversion and registry-format validation run on GitHub.
 
-The user has started this comparison run on GitHub from the machinery added
-in `c82a7bb`. Its result, published digest/size, signature, and deployment checks
-remain pending; starting the run does not establish that the comparison tag is
-ready to switch to. No local image build or recompression was performed.
+The first comparison run from `c82a7bb`
+([Actions run 47550701454](https://github.com/networkoctopus/Silverletter/actions/runs/47550701454))
+successfully pulled the gzip baseline, passed image validation, and published
+both zstd comparison tags. It failed in post-publication verification because
+our verifier incorrectly required the top-level JSON `mediaType` field. OCI
+recommends that field but permits its omission
+([manifest specification](https://github.com/opencontainers/image-spec/blob/main/manifest.md)).
+The published artifact omits it, while retaining schema version 2, the OCI image
+config descriptor, and 65 OCI zstd layers with chunk annotations.
+
+The verifier now accepts the omitted optional field while continuing to reject
+an explicitly wrong/null manifest type, wrong schema/config type, incorrect
+layer compression, missing chunk metadata, changed image configuration, and
+changed packing annotations. Checking the actual published manifests with the
+corrected verifier passed: **2,897.8 MiB gzip versus 2,864.7 MiB zstd:chunked**,
+a saving of **33.1 MiB (1.1%)** for the identical image. This is the compression
+comparison, separate from the earlier slimming/repacking savings.
+
+The published zstd manifest digest is
+`sha256:de630470b1a613a733d01b69d8dc1a2ecc3613b3b6c2e573a76d124a719e6900`.
+Signing was skipped after verification failed. Start a new workflow run from
+the corrected branch to complete verification and signing; rerunning the old
+run would reuse the old verifier. Deployment and transfer-performance checks
+remain pending. No local image build or recompression was performed.
 
 After a successful published comparison, the MacBook9,1 switch command is:
 

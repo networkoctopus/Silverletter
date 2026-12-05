@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 OCI = 'application/vnd.oci.image.manifest.v1+json'
+OCI_CONFIG = 'application/vnd.oci.image.config.v1+json'
 GZIP = {'application/vnd.oci.image.layer.v1.tar+gzip', 'application/vnd.docker.image.rootfs.diff.tar.gzip'}
 ZSTD = 'application/vnd.oci.image.layer.v1.tar+zstd'
 CHUNK_KEYS = ('io.github.containers.zstd-chunked.manifest-checksum',
@@ -15,8 +16,13 @@ def verify(manifest, compression, baseline=None):
     layers = manifest.get('layers', [])
     if not layers:
         raise ValueError('Expected an image manifest containing layers')
-    if compression == 'zstd:chunked' and manifest.get('mediaType') != OCI:
-        raise ValueError('zstd:chunked must use an OCI manifest')
+    if compression == 'zstd:chunked':
+        # OCI manifest.md recommends this field but does not require it.
+        # Older publishers omit it; config/layer descriptor types still apply.
+        if (manifest.get('mediaType', OCI) != OCI
+                or manifest.get('schemaVersion') != 2
+                or manifest.get('config', {}).get('mediaType') != OCI_CONFIG):
+            raise ValueError('zstd:chunked must use an OCI image manifest and config')
     for index, layer in enumerate(layers):
         kind = layer.get('mediaType')
         if compression == 'gzip' and kind not in GZIP:

@@ -12,7 +12,8 @@ spec.loader.exec_module(compression)
 
 class CompressionTests(unittest.TestCase):
     def setUp(self):
-        self.gzip = {'mediaType': compression.OCI, 'config': {'digest': 'sha256:fixture'},
+        self.gzip = {'schemaVersion': 2, 'mediaType': compression.OCI,
+                     'config': {'mediaType': compression.OCI_CONFIG, 'digest': 'sha256:fixture'},
                      'layers': [{'mediaType': next(iter(compression.GZIP)), 'size': 100,
                                  'annotations': {'ostree.components': '["fixture"]'}}]}
         self.zstd = copy.deepcopy(self.gzip)
@@ -54,6 +55,26 @@ class CompressionTests(unittest.TestCase):
 
     def test_non_oci_zstd_manifest_is_rejected(self):
         self.zstd['mediaType'] = 'application/vnd.docker.distribution.manifest.v2+json'
+        with self.assertRaises(ValueError):
+            compression.verify(self.zstd, 'zstd:chunked')
+
+    def test_optional_top_level_media_type_can_be_omitted(self):
+        del self.zstd['mediaType']
+        self.assertEqual(compression.verify(self.zstd, 'zstd:chunked', self.gzip), 75)
+
+    def test_missing_media_type_does_not_allow_docker_config(self):
+        del self.zstd['mediaType']
+        self.zstd['config']['mediaType'] = 'application/vnd.docker.container.image.v1+json'
+        with self.assertRaises(ValueError):
+            compression.verify(self.zstd, 'zstd:chunked')
+
+    def test_invalid_schema_version_is_rejected(self):
+        self.zstd['schemaVersion'] = 1
+        with self.assertRaises(ValueError):
+            compression.verify(self.zstd, 'zstd:chunked')
+
+    def test_explicit_null_media_type_is_rejected(self):
+        self.zstd['mediaType'] = None
         with self.assertRaises(ValueError):
             compression.verify(self.zstd, 'zstd:chunked')
 

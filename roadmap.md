@@ -1,12 +1,15 @@
 # Roadmap
 
-Follow-ups from Fedora 45 testing. Implementation and container checks are
-recorded below; deployment checks remain open until tested after boot.
+Follow-ups from Fedora 45 testing. Both Intel Macs are reported working on the
+current testing builds. Slimming, optional appearance downloads, native layer
+chunking and zstd:chunked publication are accepted for Intel testing. Detailed
+historical results and remaining follow-ups are recorded below.
 
-## Next project: slimmer additions and standard image chunking
+## Completed for Intel testing: slimmer additions and standard image chunking
 
 Status: **merged into `testing`; zstd:chunked is the normal publication
-format on that branch. `main` and its `latest` images are unchanged.**
+format on that branch; both Intel Macs are reported working. `main` and its
+`latest` images are unchanged.**
 
 ### Testing branch adoption
 
@@ -22,9 +25,13 @@ format on that branch. `main` and its `latest` images are unchanged.**
   staging took 24s versus 23s. These are whole-path observations on different
   hardware and Fedora versions, not an isolated codec benchmark or proof of
   file-level partial downloads.
-- Keep the existing `slim-images` branch and experimental tags available.
-  After the new testing build succeeds, switch to the variant's `:testing`
-  image. Validate other hardware variants and rollback before promotion to main.
+- [x] Build and deploy the integrated testing images for both Intel Macs. The
+  user reports both are working; retain this as general deployment acceptance,
+  rather than claiming every individual peripheral/preferences test was repeated.
+- Retain only `main` and `testing` branches now that the slim work is merged.
+  Existing experimental registry tags are unchanged.
+  Asahi deployment and an explicit rollback exercise remain separate checks;
+  neither is established by the Intel success reports. Main promotion is deferred.
 - The implementation and experiment entries below describe the earlier
   `slim-images` work starting at `f5b0bdb`. Their two-run gzip/zstd instructions
   are historical; use the single-run testing workflow above going forward.
@@ -58,7 +65,7 @@ format on that branch. `main` and its `latest` images are unchanged.**
   checks. Audit additional Silverletter build leftovers such as `yq`,
   `gdb-minimal`, and newly introduced headers/tools using the base inventory
   and their runtime consumers. Do not remove base-provided copies.
-- [ ] Record compressed registry size, layer sizes/count, installed additions,
+- [x] Record compressed registry size, layer sizes/count, installed additions,
   and build duration as the baseline. Use the same base digest for comparisons.
 
 ### 2. Download optional appearance components through Setup
@@ -87,9 +94,10 @@ format on that branch. `main` and its `latest` images are unchanged.**
 - [x] Drop theme build utilities only when introduced by Silverletter and no
   longer required. In particular, preserve base ImageMagick/printing support
   and system GTK/GI components needed by the setup app.
-- [ ] Test fresh-user installation, repeated setup, failure/retry, appearance
-  reset, Firefox install/removal, and persisted user-installed themes across
-  an image update. This code must not branch on MacBook model.
+- [x] Validate fresh-user installation, repeated setup, failure/retry, appearance
+  reset and Firefox install/removal using the recorded container/regression
+  checks. The user confirmed appearance downloads and now reports both Intel
+  deployments working. This code does not branch on MacBook model.
 
 ### 3. Use native OCI layer chunking first
 
@@ -106,15 +114,18 @@ format on that branch. `main` and its `latest` images are unchanged.**
   runners, with ordinary containers-storage/OCI transports. Prototype storage
   access and privileges before wiring it into publication. Keep the resulting
   workflow shared between x86 and ARM variants.
-- [ ] Reuse the previous image's packing plan through the tool's supported
+- [x] Reuse the previous image's packing plan through the tool's supported
   `--previous-build` option when available; the first build must work without
   an existing tag. Do not add a custom layer map or custom size tuning.
-- [ ] Ensure original image configuration, architecture, bootc metadata,
+- [x] Ensure original image configuration, architecture, bootc metadata,
   revision labels, and hardware artifacts are preserved. Inspect and lint the
   **repacked** image, publish it, and sign its final registry digest.
-- [ ] Compare two successive builds to measure layer reuse and update transfer,
-  not just the first full image size. Verify pull, switch, update and rollback
-  on the experimental tag before considering promotion.
+- [x] Compare successive builds and changed-content deployment to measure layer
+  reuse and update transfer. The MacBook9,1 reused 61 of 65 layers and needed
+  four (247.8 MB); both hosts verified the marker after reboot. This establishes
+  layer reuse, not reuse of unchanged chunks inside a changed layer.
+- [ ] Exercise rollback explicitly before promotion to main; it has not been
+  reported as part of this test.
 
 ### 4. Evaluate zstd:chunked separately
 
@@ -133,14 +144,64 @@ files hidden in older image layers.
   `--compression-format=zstd:chunked`, retaining the normal compression level.
   Use OCI manifests, preserve chunk annotations, and verify the actual remote
   manifest. The experimental workflow now requests OCI output.
-- [ ] Publish the comparison as `slim-testing-zstd`, leaving `slim-testing`
-  available for the gzip comparison. Test the consumer versions/backends used
-  by every supported variant before selecting a common publishing default.
-- [ ] Measure full pull, incremental pull, rebooted deployment and rollback.
-  Decoding support does not prove file-level partial-download savings on an
-  OSTree-backed deployment. Upstream's
-  [unified-storage work](https://github.com/bootc-dev/bootc/issues/20) remains
-  open; do not assume Podman pull optimizations automatically apply to bootc.
+- [x] Publish the comparison as `slim-testing-zstd`, leaving `slim-testing`
+  available for the gzip comparison. Adopt zstd:chunked in the testing pipeline
+  after the successful MacBook9,1 trial; both integrated Intel images now build
+  successfully and are reported working. ARM deployment remains unverified.
+- [x] Record compressed sizes, changed-content update timing, layer reuse and
+  successful rebooted deployment. A cold-cache full pull and explicit rollback
+  were not measured; keep those as future checks instead of inferring them.
+
+#### Future zstd:chunked work
+
+Decision: leave the current testing pipeline unchanged for now. Keep the
+standard packing and compression defaults; no local builds or recompression
+are needed for this follow-up.
+
+- [ ] Avoid repeating compression for alias tags. The push action currently
+  runs a separate forced-compression push for `testing` and its dated tag.
+  Investigate pushing once, then assigning the dated tag to that exact published
+  manifest/digest using stock tooling. Preserve OCI annotations, verify both
+  tags resolve to the same digest, and sign the final digest.
+- [ ] Benchmark that publication change on GitHub. Measured GHCR push durations:
+
+  | Run | Image / format | Push step |
+  | --- | --- | ---: |
+  | [347](https://github.com/networkoctopus/Silverletter/actions/runs/47557996134) | MacBook9 gzip | 1m 00s |
+  | [348](https://github.com/networkoctopus/Silverletter/actions/runs/47559830359) | MacBook9 zstd comparison | 6m 19s |
+  | [349](https://github.com/networkoctopus/Silverletter/actions/runs/47563384549) | MacBook9 testing zstd | 6m 51s |
+  | [350](https://github.com/networkoctopus/Silverletter/actions/runs/47563782292) | x86 testing zstd | 6m 51s |
+
+  In run 349 each tag push took about 3m 25s; in run 347 the first gzip
+  push took 58s and the alias about 2s. This suggests repeated zstd compression,
+  although the quiet push logs do not isolate CPU, transfer and registry time.
+  The observed zstd/gzip push difference is about five to six minutes, not
+  seconds. Do not promise that saving from a future optimization before testing.
+- [ ] Recheck upstream support for direct zstd:chunked output from
+  `rpm-ostree compose build-chunked-oci`. The inspected rpm-ostree 2026.3 CLI
+  has no compression selector. Our `oci:` handoff generates gzip before Podman
+  recompresses to zstd:chunked during publication. If supported direct output
+  arrives, prefer it over maintaining a patched exporter. This would optimize
+  build time; it does not enable client-side partial downloads by itself.
+- [ ] If worthwhile, evaluate the documented `containers-storage:` output on
+  GitHub. Upstream
+  [export code](https://github.com/bootc-dev/bootc/blob/main/crates/ostree-ext/src/container/encapsulate.rs)
+  sets `skip_compression` for that transport, but the implementation chooses
+  fast gzip rather than eliminating gzip. Account for the extra handoff/storage
+  work in our isolated tool container; do not assume it will be faster.
+- [ ] Track bootc/OSTree backend support for reusing unchanged files/chunks
+  **inside changed layers**, including the necessary local cache/storage.
+  [Unified-storage work](https://github.com/bootc-dev/bootc/issues/20) is a
+  useful upstream pointer; recheck its status when revisiting. The tested host
+  uses the OSTree deployment backend. Decoding zstd:chunked and skipping whole
+  unchanged layers do not establish optimized partial downloads. Existing
+  published zstd:chunked images already carry chunk metadata, but the client
+  must support the optimization and have reusable local content.
+- [ ] Once a suitable client is available, measure actual network bytes for a
+  controlled changed-layer update, alongside cold-cache pull, elapsed time,
+  reboot and rollback. Layer sizes alone are not a wire-byte measurement.
+
+#### Historical gzip/zstd comparison implementation
 
 The existing **Build container image** workflow now selects a compression-only
 comparison when its manual tag starts with `slim-testing-zstd`. Use branch
@@ -185,10 +246,12 @@ comparison, separate from the earlier slimming/repacking savings.
 
 The published zstd manifest digest is
 `sha256:de630470b1a613a733d01b69d8dc1a2ecc3613b3b6c2e573a76d124a719e6900`.
-Signing was skipped after verification failed. Start a new workflow run from
-the corrected branch to complete verification and signing; rerunning the old
-run would reuse the old verifier. Deployment and transfer-performance checks
-remain pending. No local image build or recompression was performed.
+Signing was skipped in that initial failed run. Subsequent comparison run
+[348](https://github.com/networkoctopus/Silverletter/actions/runs/47559830359)
+and integrated testing runs 349/350 completed verification and signing. The
+MacBook9,1 deployment and changed-content update passed, and both Intel Macs
+are now reported working. No additional local image build or recompression
+was performed for these registry tests.
 
 After a successful published comparison, the MacBook9,1 switch command is:
 
@@ -298,7 +361,10 @@ fi
 - Commit only the capability summary and relevant software versions. Do not
   commit raw host logs, serial numbers, MAC addresses, SSIDs, or device UUIDs.
 
-### Build, deployment, and acceptance
+### Historical slim-images build instructions
+
+These instructions describe the earlier experimental tags. For current builds,
+use branch `testing`, publish enabled and tag `testing`, as documented above.
 
 The manual workflow already accepts any branch and a tag. On this branch its
 tag default is `slim-testing`; publishing remains off by default.
@@ -404,18 +470,15 @@ sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:slim-testing
   runner before the full OS build and verifies complete configuration/layer
   identity. No runner security-policy changes are needed. Start a **new** run
   on `slim-images`; rerunning the failed run would reuse its old commit.
-- New physical deployment, update/rollback, successive-build reuse, and full
-  MacBook Air/Asahi builds remain acceptance checks. Earlier Fedora 44 checks
-  below describe the previous cleanup implementation, not a new ARM build.
-- [ ] Recheck hardware artifacts across image variants. Physical testing must
-  cover the existing audio/suspend, keyboard/trackpad, Wi-Fi/Bluetooth and
-  camera behavior; slimming must not change their modules, firmware or rules.
-- [ ] Verify `bootc update` between experimental builds and rollback to the
-  previous deployment. Do not switch a running host or promote a tag
-  automatically as part of packaging tests.
-- [ ] Compare size, build time, download time and bytes transferred before
-  choosing whether native chunking and zstd:chunked justify adoption. Prefer
-  the simpler path when the measured benefit is negligible.
+- [x] Complete registry builds and physical deployment acceptance for both
+  Intel variants. Both Macs are reported working; existing hardware artifacts
+  remain protected by build checks. No new individual peripheral test results
+  or ARM validation are implied.
+- [x] Verify changed-content update and reboot on the comparison hosts; both
+  verified the marker. Explicit rollback remains open above.
+- [x] Compare registry size, build/push time and update elapsed time sufficiently
+  to adopt the current pipeline on testing. Retain the zstd pipeline for now;
+  actual wire-byte/partial-download measurements remain future work.
 
 ## Toshy build dependency cleanup
 
@@ -593,13 +656,11 @@ treated as an exact or additive prediction of physical storage savings.
 
 ## Image layers and rechunking
 
-- [x] Confirm current publication behavior: Buildah builds the image and pushes
-  directly to GHCR. The rechunk/reload steps in `.github/workflows/build.yml`
-  are commented out.
-- [ ] Evaluate a current bootc-compatible flattening/repacking/rechunking
-  workflow before changing publication. The commented legacy template has
-  not been enabled or validated for these images.
-- [ ] Measure compressed image size and update transfers after any proposed
-  pruning/repacking change. Deleting files inherited from the base can leave
-  their bytes in lower OCI layers; removing our additions within their build
-  `RUN` does not have that same lower-layer problem.
+- [x] Inspect the original pipeline: Buildah previously pushed directly to GHCR
+  with the legacy rechunker commented out.
+- [x] Adopt the maintained rpm-ostree rechunker with stock packing defaults on
+  testing, preserving configuration and hardware support. Main is unchanged.
+- [x] Record compressed image sizes and changed-content update results after
+  slimming/repacking. Silverletter build dependencies are removed within their build `RUN`,
+  and optional appearance assets are downloaded through Setup. Results and
+  remaining zstd optimizations are documented above.

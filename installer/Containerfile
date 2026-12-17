@@ -1,0 +1,8 @@
+# Temporary live environment only; the embedded production image is installed.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+ARG INSTALL_IMAGE_PAYLOAD
+ARG PAYLOAD_IMAGE_ID
+RUN --mount=type=bind,source=.,target=/ctx \
+    INSTALL_IMAGE_PAYLOAD="$INSTALL_IMAGE_PAYLOAD" \
+    PAYLOAD_IMAGE_ID="$PAYLOAD_IMAGE_ID" bash /ctx/prepare.sh

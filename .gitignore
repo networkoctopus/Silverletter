@@ -4,3 +4,6 @@ _build_*
 output
 _build-*/**
 .vscode/settings.json
+
+# CI-only ISO input archive
+/installer/payload.ociarchive

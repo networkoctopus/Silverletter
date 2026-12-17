@@ -773,3 +773,18 @@ treated as an exact or additive prediction of physical storage savings.
   This does not migrate or remove existing Flatpak Firefox profiles or change
   an existing user's preferred browser.
 - Verify browser launch and optional styling after the next image deployment.
+
+
+## Titanoboa Intel installer migration
+
+- Replace the legacy RPM-generated anaconda-iso flow with a pinned Titanoboa
+  action and a separate temporary installer Containerfile for each Intel model.
+- Preserve the exact published production payload, verified by image ID, while
+  adding live-boot modules, Anaconda, GNOME live-session setup and EFI staging
+  solely to the temporary environment. Retain the production kernel/modules.
+- Derive live kernel arguments from the model's kargs.d files. Include a basic
+  graphics boot entry. Keep disk selection interactive and production updates
+  tracking the model's original latest reference.
+- Keep monthly/manual builds, distinct artifacts/checksums and failure logs.
+  See [implementation and validation](docs/intel-installers.md).
+- Full GitHub builds, VM installation and physical USB validation are pending.

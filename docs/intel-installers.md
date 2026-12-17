@@ -1,0 +1,64 @@
+# Intel installer builds
+
+The ISO workflow uses a pinned Titanoboa action. It runs on the first of each
+month at 03:00 UTC, or manually for x86, macbook9 or both. Code pushes do
+not build ISOs. Asahi uses an existing installation and a bootc switch.
+
+## Image separation
+
+1. Pull the model's production latest image and record its digest and image ID.
+2. Save it as an OCI archive for an offline handoff between the runner's Podman
+   and the newer Podman inside the installer environment.
+3. Build installer/Containerfile from that exact production digest.
+4. In the temporary live environment, add Anaconda, live-session packages,
+   removable-media EFI files and live boot configuration.
+5. Regenerate that environment's initramfs with squashfs/overlay boot support,
+   retaining its original kernel, custom modules and Mac driver configuration.
+6. Import the original production image into the installer's private container
+   storage. Check its image ID against the original. Anaconda installs this
+   embedded image and tracks the original production registry reference.
+7. Titanoboa packages the temporary environment as a live USB ISO.
+
+Installer changes do not become part of the production payload. Anaconda still
+writes the selected disk layout, local users and machine configuration during
+installation. Disk selection remains interactive.
+
+## Model handling
+
+The Air live boot entries include acpi_osi=!Darwin and pci=hpbussize=8
+from its production kargs.d configuration. The MacBook9,1 entries omit those
+Air arguments. Each ISO has its own label, image payload, artifact and checksum.
+
+The installed-image initramfs is not sufficient for a squashfs live root.
+The installer build adds dracut-live and the dmsquash-live and
+dmsquash-live-autooverlay modules. Btrfs and QEMU dracut omissions are lifted
+only in the temporary environment. Other hardware exclusions remain in place.
+
+The live desktop uses livesys-scripts and GNOME. Launch **Install Silverletter**
+from the application overview. Updater timers and Silverletter Setup's automatic
+first-login service are masked only in the temporary environment.
+
+## Verification
+
+The CI check verifies live modules, EFI files, Anaconda payload selection,
+model-specific arguments, and the unchanged embedded production image ID.
+Configuration tests also run locally without building images.
+
+A successful CI build is not physical installation validation. Test USB boot,
+keyboard/trackpad, display and internal storage on both Intel models. In a VM,
+test the installer through disk selection and first boot and confirm it tracks
+the matching production latest reference. Then check normal update/rollback
+behaviour. These checks are outstanding for the new installer flow.
+
+Failures retain logs and image metadata under the model's diagnostics artifact.
+Successful builds upload the ISO and SHA-256 checksum under the existing
+per-model artifact names. Optional S3 uploads use separate model directories.
+
+## Upstream references
+
+- [Titanoboa contract](https://github.com/ublue-os/titanoboa)
+- [Bazzite installer preparation](https://github.com/ublue-os/bazzite/blob/main/installer/build.sh)
+- [Bazzite Anaconda integration](https://github.com/ublue-os/bazzite/blob/main/installer/titanoboa_hook_postrootfs.sh)
+
+The implementation keeps the model's production kernel and modules. Bazzite's
+kernel-replacement step is specific to its setup and is not copied here.

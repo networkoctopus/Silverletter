@@ -147,6 +147,7 @@ download the matching artifact from its
 
 Both installers appear in the same scheduled run. Extract the matching archive
 to get the ISO, then write it to a USB drive with your preferred image writer.
+Boot the USB and choose **Install Silverletter** from the application overview.
 Apple silicon uses an existing Asahi installation and a bootc switch instead.
 
 Note: GitHub requires you to be signed in to download workflow artifacts.

@@ -24,14 +24,13 @@ on:
     branches:
       - main
     paths:
-      - 'disk_config/disk.toml'
-      - 'disk_config/iso.toml'
+      - 'installer/**'
+      - 'tests/test-installer*'
       - '.github/workflows/build-iso.yml'
 
 env:
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   DEFAULT_TAG: "latest"
-  BIB_IMAGE: "quay.io/centos-bootc/bootc-image-builder:latest"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
@@ -75,57 +74,63 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # The replacement action requires a separate installer container.
-      # Use image-builder's bootc-image-builder compatibility entrypoint to
-      # preserve the existing Anaconda config and kickstart.
-      - name: Build disk images
-        id: build
+      - name: Validate installer configuration
+        run: PYTHONDONTWRITEBYTECODE=1 python3 tests/test-installer.py
+
+      - name: Build temporary installer container
+        id: installer
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p output diagnostics
-          echo "output-directory=$PWD/output" >> "$GITHUB_OUTPUT"
           reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
-          # Both the embedded payload and post-install update source must match.
-          python3 - "$reference" <<'PY'
-          from pathlib import Path
-          import sys, tomllib
-          template = Path("disk_config/iso.toml").read_text()
-          original = "ghcr.io/networkoctopus/silverletter:latest"
-          assert template.count(original) == 1, "Expected one installer image reference"
-          config = template.replace(original, sys.argv[1])
-          tomllib.loads(config)
-          Path("diagnostics/installer-config.toml").write_text(config)
-          PY
-          sudo podman pull "$BIB_IMAGE" 2>&1 | tee diagnostics/builder-pull.log
           sudo podman pull "$reference" 2>&1 | tee diagnostics/source-pull.log
-          sudo podman image inspect "$BIB_IMAGE" > diagnostics/builder-image.json
           sudo podman image inspect "$reference" > diagnostics/source-image.json
-          sudo podman run --rm "$BIB_IMAGE" --version 2>&1 | tee diagnostics/builder-version.log
-          sudo podman run --rm --privileged --security-opt label=type:unconfined_t \
-            --volume /var/lib/containers/storage:/var/lib/containers/storage \
-            --volume "$PWD/output:/output" \
-            --volume "$PWD/diagnostics/installer-config.toml:/config.toml:ro" \
-            "$BIB_IMAGE" build --output /output --config /config.toml \
-            --chown "${USER_UID}:${USER_GID}" --type "$DISK_TYPE" \
-            --use-librepo=True --rootfs btrfs "$reference" \
-            2>&1 | tee diagnostics/build.log
+          digest=$(sudo podman image inspect --format '{{.Digest}}' "$reference")
+          image_id=$(sudo podman image inspect --format '{{.Id}}' "$reference")
+          test -n "$digest"
+          sudo podman save --format oci-archive --output installer/payload.ociarchive "$reference"
+          sudo podman build --pull=never --cap-add sys_admin --security-opt label=disable \
+            --build-arg "BASE_IMAGE=${IMAGE_REGISTRY}/${IMAGE_NAME}@$digest" \
+            --build-arg "INSTALL_IMAGE_PAYLOAD=$reference" \
+            --build-arg "PAYLOAD_IMAGE_ID=$image_id" \
+            --tag localhost/silverletter-installer:latest installer/ \
+            2>&1 | tee diagnostics/installer-build.log
+          sudo podman image inspect localhost/silverletter-installer:latest > diagnostics/installer-image.json
+
+      - name: Validate installer and embedded payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo podman run --rm --security-opt label=disable \
+            --volume "$PWD/tests:/tests:ro" \
+            --entrypoint /bin/bash localhost/silverletter-installer:latest \
+            /tests/test-installer.sh 2>&1 | tee diagnostics/installer-validation.log
+
+      - name: Build live ISO with Titanoboa
+        id: iso
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        with:
+          image-ref: localhost/silverletter-installer:latest
+          iso-dest: ${{ github.workspace }}/output/${{ env.IMAGE_NAME }}-live.iso
+
+      - name: Generate ISO checksum
+        run: |
+          cd output
+          sha256sum "${IMAGE_NAME}-live.iso" > "${IMAGE_NAME}-live.iso.sha256"
 
       - name: Prepare failure diagnostics
-        if: failure() && steps.build.outcome == 'failure'
+        if: failure()
         run: |
-          # osbuild may leave root-owned manifests when building fails.
+          mkdir -p output diagnostics
           sudo chown -R "$(id -u):$(id -g)" output diagnostics
 
       - name: Upload failure diagnostics
-        if: failure() && steps.build.outcome == 'failure'
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: iso-diagnostics-${{ matrix.variant }}-${{ matrix.disk-type }}
-          path: |
-            diagnostics/
-            output/**/manifest*.json
-            output/**/osbuild*.json
+          path: diagnostics/
           if-no-files-found: warn
           retention-days: 14
 
@@ -134,7 +139,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.IMAGE_NAME }}-anaconda-iso
-          path: ${{ steps.build.outputs.output-directory }}
+          path: output/
           if-no-files-found: error
           retention-days: 0
           compression-level: 0
@@ -150,7 +155,7 @@ jobs:
           RCLONE_CONFIG_S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
           RCLONE_CONFIG_S3_REGION: ${{ secrets.S3_REGION }}
           RCLONE_CONFIG_S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
-          SOURCE_DIR: ${{ steps.build.outputs.output-directory }}
+          SOURCE_DIR: output/
         run: |
           sudo apt-get update
           sudo apt-get install -y rclone

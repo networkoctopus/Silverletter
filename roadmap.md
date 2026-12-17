@@ -788,3 +788,12 @@ treated as an exact or additive prediction of physical storage savings.
 - Keep monthly/manual builds, distinct artifacts/checksums and failure logs.
   See [implementation and validation](docs/intel-installers.md).
 - Full GitHub builds, VM installation and physical USB validation are pending.
+
+
+### Installer validation runtime fix
+
+Both Intel installer containers built successfully in the failed ISO run, including
+production-payload import. Validation failed when nested Podman attempted its
+user-namespace pause process inside a container without CAP_SYS_ADMIN.
+Grant that capability to the validation container and use a temporary /run.
+Keep the payload identity check. A new complete ISO run is required.

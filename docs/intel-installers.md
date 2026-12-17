@@ -42,6 +42,9 @@ first-login service are masked only in the temporary environment.
 
 The CI check verifies live modules, EFI files, Anaconda payload selection,
 model-specific arguments, and the unchanged embedded production image ID.
+The validation container grants CAP_SYS_ADMIN for nested rootful Podman and
+mounts a fresh temporary /run directory. Without that capability, Podman can
+enter its user-namespace path even as UID 0 and fail creating a pause process.
 Configuration tests also run locally without building images.
 
 A successful CI build is not physical installation validation. Test USB boot,

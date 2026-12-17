@@ -102,8 +102,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sudo podman run --rm --security-opt label=disable \
-            --volume "$PWD/tests:/tests:ro" \
+          # Nested rootful Podman needs CAP_SYS_ADMIN even for image inspection.
+          # A fresh runtime directory avoids retaining build-time process state.
+          sudo podman run --rm --cap-add sys_admin --tmpfs /run \
+            --security-opt label=disable --volume "$PWD/tests:/tests:ro" \
             --entrypoint /bin/bash localhost/silverletter-installer:latest \
             /tests/test-installer.sh 2>&1 | tee diagnostics/installer-validation.log
 

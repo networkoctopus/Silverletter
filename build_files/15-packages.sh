@@ -16,7 +16,7 @@ dnf5 install -y yq && \
 
 # These are required for Toshy's dependency build and interactive setup logging.
 # Do not silently ship an image without them when using --skip-unavailable.
-rpm -q wayland-protocols-devel util-linux-script
+rpm -q firefox wayland-protocols-devel util-linux-script
    
 ### ── GNOME Shell extensions (system-wide) ──
 GNOME_VERSION=$(rpm -q --queryformat '%{VERSION}' gnome-shell | cut -d. -f1)

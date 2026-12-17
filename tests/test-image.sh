@@ -16,6 +16,9 @@ assert not missing, f'Lost base RPMs: {sorted(missing)}'
 assert not installed.intersection({'htop', 'nvtop', 'hwloc-libs'})
 print(f'Base preservation passed: {len(base)} original package names')
 PY
+# Firefox is an explicit Silverletter component, independent of base defaults.
+rpm -q firefox
+test -x /usr/bin/firefox
 /usr/lib/toshy/runtime/bin/python /ctx/toshy/check-runtime.py
 /usr/lib/toshy/runtime/bin/python - <<'PY'
 from xkbcommon import xkb

@@ -762,3 +762,14 @@ treated as an exact or additive prediction of physical storage savings.
 - README lists the per-model artifact names. Download links lead to the same
   workflow because scheduled runs contain both variants.
 - Full ISO builds and physical installer validation remain outstanding.
+
+
+## Firefox browser availability
+
+- Explicitly install the Firefox RPM in all variants, restoring the browser
+  omitted by the newer upstream desktop base. Require its RPM during package
+  installation and its executable in the final-image checks.
+- Retain the existing native-profile styling integration and homepage fix.
+  This does not migrate or remove existing Flatpak Firefox profiles or change
+  an existing user's preferred browser.
+- Verify browser launch and optional styling after the next image deployment.

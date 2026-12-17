@@ -1,3 +1,7 @@
+# Ship a browser even when the upstream desktop base omits it.
+desktop_apps:
+  - firefox
+
 # powertop / intel-gpu-tools (power tuning and monitoring)
 tools:
   - powertop

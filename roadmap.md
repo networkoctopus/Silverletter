@@ -16,7 +16,7 @@ format on that branch; both Intel Macs are reported working. `main` and its
 - Build from **`testing`**, select the variant, enable publishing and use tag
   **`testing`**. One run builds, rechunks, validates, publishes and signs; it no
   longer reads an intermediate `slim-testing` image or requires a second run.
-- All variants target 256 OCI layers with rpm-ostree and use Podman’s default
+- All variants on `testing` target 256 OCI layers with Chunkah and use Podman’s default
   zstd:chunked compression settings. Hardware support and base-package guards
   remain in place. Non-publishing runs also validate compressed OCI output.
 - MacBook9,1 successfully booted the zstd image and verified the update marker.
@@ -184,11 +184,14 @@ are needed for this follow-up.
   both rechunkers, with no custom layer map. Both target 256 OCI layers. The native
   budget includes one OSTree metadata layer and 255 data layers. Both
   outputs run the image/runtime/hardware checks, and only Chunkah is selected
-  for the comparison publication. Normal `testing` still uses rpm-ostree.
+  for the comparison publication. Normal `testing` runs Chunkah alone.
   [Instructions and limitations](docs/chunkah-comparison.md) describe the
   measurement and deployment sequence.
-- [ ] Run the comparison on GitHub and validate deployment on both Intel Macs,
-  a successive changed-content update and rollback before adopting Chunkah.
+- [x] Compare both tools on GitHub at 256 layers and select Chunkah for
+  `testing`. Run 359 took 202 seconds for Chunkah and 811 for rpm-ostree
+  including step overhead. MacBook9,1 booted the earlier comparison image.
+- [ ] Verify the new `testing` image on both Intel Macs, including a
+  changed-content update and rollback.
   Chunkah v0.7.1 is digest-pinned; its default uncompressed OCI-directory output
   avoids the intermediate gzip pass and archive piping. The documented plain
   image conversion removes embedded OSTree data and its two identifying labels;

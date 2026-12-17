@@ -29,7 +29,7 @@ on:
         default: false
         type: boolean
       tag:
-        description: "Image tag (testing, or testing-chunkah for a rechunker comparison)"
+        description: "Image tag (testing for Chunkah, testing-chunkah to compare both)"
         required: true
         default: "testing"
         type: string
@@ -182,46 +182,47 @@ jobs:
             BASE_IMAGE=${{ steps.base.outputs.reference }}
           oci: true
 
-      - name: Chunk image with rpm-ostree (256 layers including metadata)
+      - name: Rechunk and measure image sizes
+        id: repack
         shell: bash
         run: |
-          previous=""
-          previous_tag="$DEFAULT_TAG"
-          # Compare the same built filesystem, retaining the regular native
-          # packing-plan baseline instead of reading a plain Chunkah image.
-          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
-            previous_tag=testing
-          fi
-          reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${previous_tag}"
-          # A larger limit alone preserves the old 65-layer packing plan.
-          if skopeo inspect --raw "docker://$reference" | jq -e '(.layers | length) == 256' >/dev/null; then
-            previous="$reference"
-          fi
-          started=$SECONDS
-          bash scripts/chunk-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
-            "localhost/${IMAGE_NAME}:chunked" "$previous"
-          printf '\nNative rechunk/export/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Compare Chunkah using the same source image
-        if: startsWith(env.DEFAULT_TAG, 'testing-chunkah')
-        shell: bash
-        run: |
-          podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:rpm-ostree"
-          printf '\nShared comparison source: `%s`\n' \
-            "$(podman image inspect --format '{{.Id}}' "localhost/${IMAGE_NAME}:${DEFAULT_TAG}")" \
-            >> "$GITHUB_STEP_SUMMARY"
-          started=$SECONDS
-          bash scripts/chunkah-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
-            "localhost/${IMAGE_NAME}:chunkah"
-          printf '\nChunkah pull/rechunk/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
-          for name in rpm-ostree chunkah; do
-            podman image inspect "localhost/${IMAGE_NAME}:$name" > "$RUNNER_TEMP/$name.json"
+          source_image="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
+          outputs=()
+          case "$DEFAULT_TAG" in
+            testing) outputs=(chunkah) ;;
+            testing-chunkah*) outputs=(rpm-ostree chunkah) ;;
+            *) outputs=(rpm-ostree) ;;
+          esac
+          printf '\nSource image: `%s`\n' "$(podman image inspect --format '{{.Id}}' "$source_image")" >> "$GITHUB_STEP_SUMMARY"
+          podman image inspect "$source_image" > "$RUNNER_TEMP/source.json"
+          for name in "${outputs[@]}"; do
+            output="localhost/${IMAGE_NAME}:$name"
+            if [[ "$name" == rpm-ostree ]]; then
+              previous=""
+              previous_tag="$DEFAULT_TAG"
+              # Both testing tags publish plain images without a native packing plan.
+              if [[ "$previous_tag" != testing-chunkah* ]]; then
+                reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${previous_tag}"
+                if skopeo inspect --raw "docker://$reference" | jq -e '(.layers | length) == 256' >/dev/null; then
+                  previous="$reference"
+                fi
+              fi
+              started=$SECONDS
+              bash scripts/chunk-image.sh "$source_image" "$output" "$previous"
+              printf '\nNative rechunk/export/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
+            else
+              started=$SECONDS
+              bash scripts/chunkah-image.sh "$source_image" "$output"
+              printf '\nChunkah pull/rechunk/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            podman image inspect "$output" > "$RUNNER_TEMP/$name.json"
           done
-          python3 - "$RUNNER_TEMP" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          echo "images=${outputs[*]}" >> "$GITHUB_OUTPUT"
+          python3 - "$RUNNER_TEMP" source "${outputs[@]}" <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json, pathlib, sys
           root = pathlib.Path(sys.argv[1])
-          print('\n| Rechunker | Layers | Local uncompressed size |\n| --- | ---: | ---: |')
-          for name in ('rpm-ostree', 'chunkah'):
+          print('\n| Image | Layers | Local uncompressed size |\n| --- | ---: | ---: |')
+          for name in sys.argv[2:]:
               info = json.loads((root / f'{name}.json').read_text())[0]
               print(f'| {name} | {len(info["RootFS"]["Layers"])} | {info["Size"] / 2**20:.1f} MiB |')
           PY
@@ -230,11 +231,9 @@ jobs:
         shell: bash
         env:
           IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
+          REPACKED_IMAGES: ${{ steps.repack.outputs.images }}
         run: |
-          images=(chunked)
-          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
-            images+=(chunkah)
-          fi
+          read -r -a images <<< "$REPACKED_IMAGES"
           for image in "${images[@]}"; do
             plain=0
             [[ "$image" != chunkah ]] || plain=1
@@ -243,8 +242,9 @@ jobs:
               --volume "$PWD/tests:/tests:ro" --env "SILVERLETTER_EXPECT_PLAIN=$plain" \
               "localhost/${IMAGE_NAME}:$image" bash /tests/test-image.sh
           done
-          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
-            podman tag "localhost/${IMAGE_NAME}:chunkah" "localhost/${IMAGE_NAME}:chunked"
+          # The comparison validates both and publishes the last output (Chunkah).
+          podman tag "localhost/${IMAGE_NAME}:${images[-1]}" "localhost/${IMAGE_NAME}:chunked"
+          if (( ${#images[@]} > 1 )); then
             podman image rm "localhost/${IMAGE_NAME}:rpm-ostree"
           fi
           read -r -a tags <<< "$IMAGE_TAGS"

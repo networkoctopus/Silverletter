@@ -40,18 +40,14 @@ The build preserves the base RPM inventory, except the intentionally excluded
 `htop`, `nvtop` and unused `hwloc-libs`. Newly added build dependencies are
 explicitly removed without autoremove. Each build records its pinned base
 reference and original package inventory in `/usr/share/silverletter/`.
-Images are repacked with the stock `rpm-ostree compose build-chunked-oci`
-command, format 2, targeting 255 data layers plus one OSTree metadata layer.
-Publication uses OCI manifests and verifies registry compression and chunk
-annotations before signing the published digest. Non-publishing runs validate
-compressed OCI output on the GitHub runner as well.
+The **`testing`** tag uses Chunkah alone with a 256-layer limit. To run both
+rechunkers on the same input and publish Chunkah under a separate tag, choose
+**`testing-chunkah`**. Other tags retain rpm-ostree format 2. See the
+[comparison results and deployment checks](docs/chunkah-comparison.md).
 
-Publication compresses once and copies the immutable manifest to the dated tag,
-verifying identical manifests before signing. To compare Chunkah with the
-native rechunker on the same built image, use tag **`testing-chunkah`** instead.
-This publishes a separate comparison image and leaves normal testing intact.
-See [the comparison instructions](docs/chunkah-comparison.md) for measurements,
-deployment checks and returning to the normal tag.
+Publication compresses once, verifies zstd:chunked annotations and copies the
+manifest to dated tags before signing the digest. Non-publishing runs validate
+compressed OCI output on the GitHub runner.
 
 Clients must support zstd:chunked before switching; bootc 1.17.1 was verified
 on the tested Fedora deployment. See [roadmap.md](roadmap.md) for compatibility

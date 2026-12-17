@@ -102,10 +102,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # Nested rootful Podman needs CAP_SYS_ADMIN even for image inspection.
+          # Nested Podman initializes overlay mounts even for image inspection.
+          # Privileged mode also lifts the outer mount security restrictions.
           # A fresh runtime directory avoids retaining build-time process state.
-          sudo podman run --rm --cap-add sys_admin --tmpfs /run \
-            --security-opt label=disable --volume "$PWD/tests:/tests:ro" \
+          sudo podman run --rm --privileged --tmpfs /run \
+            --volume "$PWD/tests:/tests:ro" \
             --entrypoint /bin/bash localhost/silverletter-installer:latest \
             /tests/test-installer.sh 2>&1 | tee diagnostics/installer-validation.log
 

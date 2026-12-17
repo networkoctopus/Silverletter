@@ -795,5 +795,12 @@ treated as an exact or additive prediction of physical storage savings.
 Both Intel installer containers built successfully in the failed ISO run, including
 production-payload import. Validation failed when nested Podman attempted its
 user-namespace pause process inside a container without CAP_SYS_ADMIN.
-Grant that capability to the validation container and use a temporary /run.
-Keep the payload identity check. A new complete ISO run is required.
+Granting that capability and using a temporary /run cleared the pause-process
+failure. The next MacBook9 run built the installer successfully but failed
+validation when nested Podman prepared overlay mounts (permission denied).
+Run the temporary validation container privileged to lift the remaining outer
+mount restrictions. Keep the payload identity check and temporary /run.
+A new complete ISO run is required to verify this correction.
+Local disposable Fedora 45/Podman 6.2.1 nested import and image-ID inspection
+passed with both permission settings. The Ubuntu runner's mount denial was
+not reproduced locally; the privileged configuration still needs CI validation.

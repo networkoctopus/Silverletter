@@ -42,10 +42,19 @@ first-login service are masked only in the temporary environment.
 
 The CI check verifies live modules, EFI files, Anaconda payload selection,
 model-specific arguments, and the unchanged embedded production image ID.
-The validation container grants CAP_SYS_ADMIN for nested rootful Podman and
-mounts a fresh temporary /run directory. Without that capability, Podman can
-enter its user-namespace path even as UID 0 and fail creating a pause process.
+The temporary validation container runs privileged for nested rootful Podman
+and mounts a fresh temporary /run directory. CAP_SYS_ADMIN alone cleared the
+user-namespace pause-process failure, but the next CI run failed preparing
+overlay mounts with permission denied. Privileged mode lifts the outer
+container's mount security restrictions as well. This applies only to the
+runner's validation process; it changes neither image nor installed settings.
 Configuration tests also run locally without building images.
+
+A disposable Fedora 45 container test with Podman 6.2.1 imported a small
+payload, then inspected it from fresh containers using both CAP_SYS_ADMIN
+and privileged mode. Both returned the original image ID on the Fedora host.
+This verifies the proposed configuration locally but does not reproduce the
+Ubuntu runner's mount denial. A fresh GitHub ISO run remains necessary.
 
 A successful CI build is not physical installation validation. Test USB boot,
 keyboard/trackpad, display and internal storage on both Intel models. In a VM,

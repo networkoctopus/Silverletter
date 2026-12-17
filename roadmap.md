@@ -716,3 +716,17 @@ treated as an exact or additive prediction of physical storage savings.
   Manual builds and PR validation remain available. Concurrent publication is
   coordinated per branch, variant and tag.
 - README uses the production Asahi latest tag and documents the schedule.
+
+
+## Renovate configuration
+
+- Root `renovate.json` is the single repository config. Remove the shadowed
+  `.github/renovate.json5` and its inactive automerge rules.
+- Dependency PRs target main and require manual merging. Testing receives code
+  changes through branch synchronization; its scheduled builds still refresh
+  the selected Fedora base independently.
+- Fedora release selection for Silverblue, matching akmods and Asahi is managed
+  manually. Image builds resolve fresh digests for the selected release.
+- A regex manager tracks the Chunkah tool image version and its pinned
+  multi-architecture digest in `scripts/chunkah-image.sh`. GitHub Actions
+  dependencies continue using Renovate's standard manager.

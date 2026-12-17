@@ -1,11 +1,11 @@
 #!/bin/bash
-# Compare stock Chunkah with the native rechunker; never run it on the host OS.
+# Repack the built image with Chunkah in a separate tool container.
 set -euo pipefail
 repo=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 source "$repo/scripts/chunk-image.sh"
 source_image=${1:?Local source image required}
 output_image=${2:?Local output image required}
-# v0.7.1, multi-architecture index (amd64 and arm64). No floating tool image.
+# Renovate maintains the version and multi-architecture index digest (amd64/arm64).
 chunkah=quay.io/coreos/chunkah:v0.7.1@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523
 work=$(mktemp -d "${TMPDIR:-/var/tmp}/silverletter-chunkah.XXXXXX")
 trap 'podman unshare rm -rf "$work"' EXIT

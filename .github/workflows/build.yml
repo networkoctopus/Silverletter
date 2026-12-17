@@ -96,6 +96,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-uupd-packaging.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-appearance.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-compression.py
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test-publication.py
           bash -n build_files/16-toshy.sh build_files/toshy/cleanup-build-deps.sh build_files/uupd/install-v2.sh build_files/post-deploy-setup/post-deploy-setup.sh
 
       # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
@@ -222,33 +223,16 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push To GHCR
-        uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3
+      - name: Publish once and tag aliases
         if: env.PUBLISH_IMAGE == 'true'
         id: push
-        env:
-          REGISTRY_USER: ${{ github.actor }}
-          REGISTRY_PASSWORD: ${{ github.token }}
-        with:
-          registry: ${{ env.IMAGE_REGISTRY }}
-          image: ${{ env.IMAGE_NAME }}
-          tags: ${{ steps.metadata.outputs.tags }}
-          username: ${{ env.REGISTRY_USER }}
-          password: ${{ env.REGISTRY_PASSWORD }}
-          extra-args: --format=oci --compression-format=${{ env.IMAGE_COMPRESSION }} --force-compression
-
-      - name: Verify published compression and image identity
-        if: env.PUBLISH_IMAGE == 'true'
         shell: bash
         env:
-          PUBLISHED_DIGEST: ${{ steps.push.outputs.digest }}
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
         run: |
-          reference="${IMAGE_REGISTRY}/${IMAGE_NAME}@${PUBLISHED_DIGEST}"
-          skopeo inspect --raw "docker://$reference" > "$RUNNER_TEMP/published-manifest.json"
-          python3 scripts/verify-compression.py "$RUNNER_TEMP/published-manifest.json" \
-            "$IMAGE_COMPRESSION" | tee -a "$GITHUB_STEP_SUMMARY"
-          printf '\nPublished image: `%s`\n' "$reference" >> "$GITHUB_STEP_SUMMARY"
-          
+          bash scripts/publish-image.sh "localhost/${IMAGE_NAME}:chunked" \
+            "${IMAGE_REGISTRY}/${IMAGE_NAME}" "$IMAGE_TAGS"
+
       # This section is optional and only needs to be enabled if you plan on distributing
       # your project for others to consume. You will need to create a public and private key
       # using Cosign and save the private key as a repository secret in Github for this workflow

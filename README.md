@@ -98,20 +98,22 @@ If you already run a bootc-managed system, inspect its current state first:
 sudo bootc status
 ```
 
-Select the image for your hardware. For MacBookAir7,1:
+Select the image that matches your hardware.
+
+For the MacBook Air (`MacBookAir7,1`):
 
 ```bash
 sudo bootc switch ghcr.io/networkoctopus/silverletter:latest
 ```
 
-For MacBook9,1, including a switch from its `testing` tag:
+For the 12-inch MacBook (`MacBook9,1`):
 
 ```bash
 sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:latest
 ```
 
-Do not use the Air image on MacBook9,1. After the appropriate switch, check the
-staged deployment and reboot:
+These images contain different hardware configuration. After switching to the
+matching image, check the staged deployment and reboot:
 
 ```bash
 sudo bootc status

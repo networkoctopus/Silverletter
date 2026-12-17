@@ -16,9 +16,10 @@ podman pull "$chunkah"
 # compression and thread count retain upstream defaults.
 # An OSTree-derived base must become a plain bootc image: prune only embedded
 # /sysroot data and remove its two commit-identifying labels, per upstream docs.
+# Podman 4.9 defaults image mounts to read-only and rejects ro=true.
 podman run --rm --network=none --read-only --tmpfs /tmp \
     --security-opt label=disable \
-    --mount "type=image,src=$source_image,destination=/chunkah,ro=true" \
+    --mount "type=image,src=$source_image,destination=/chunkah" \
     --volume "$work:/work" "$chunkah" build \
     --config /work/source.json --max-layers 256 --prune /sysroot/ \
     --label ostree.commit- --label ostree.final-diffid- \

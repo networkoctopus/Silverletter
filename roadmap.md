@@ -181,7 +181,9 @@ are needed for this follow-up.
   seconds. Do not promise that saving from a future optimization before testing.
 - [x] Add an isolated Chunkah comparison to the existing manual workflow. Use
   branch `testing` and tag `testing-chunkah`; the same OS build is passed to
-  both rechunkers, with default packing limits and no custom layer map. Both
+  both rechunkers, with no custom layer map. Chunkah uses a 256-layer maximum
+  at the user's request, matching Bazzite and Aurora; the native baseline keeps
+  its default 64-layer maximum plus metadata. Both
   outputs run the image/runtime/hardware checks, and only Chunkah is selected
   for the comparison publication. Normal `testing` still uses rpm-ostree.
   [Instructions and limitations](docs/chunkah-comparison.md) describe the

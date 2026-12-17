@@ -12,14 +12,15 @@ trap 'podman unshare rm -rf "$work"' EXIT
 podman image inspect "$source_image" > "$work/source.json"
 podman pull "$chunkah"
 # Follow upstream's image-mount flow, using an OCI directory instead of piping
-# a large archive. Compression, thread count and layer limit retain defaults.
+# a large archive. Use the 256-layer limit used by Bazzite and Aurora;
+# compression and thread count retain upstream defaults.
 # An OSTree-derived base must become a plain bootc image: prune only embedded
 # /sysroot data and remove its two commit-identifying labels, per upstream docs.
 podman run --rm --network=none --read-only --tmpfs /tmp \
     --security-opt label=disable \
     --mount "type=image,src=$source_image,destination=/chunkah,ro=true" \
     --volume "$work:/work" "$chunkah" build \
-    --config /work/source.json --prune /sysroot/ \
+    --config /work/source.json --max-layers 256 --prune /sysroot/ \
     --label ostree.commit- --label ostree.final-diffid- \
     --output oci:/work/chunked
 import_oci_image "$work/chunked" "$output_image"

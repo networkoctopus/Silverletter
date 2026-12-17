@@ -14,10 +14,12 @@ The comparison does not overwrite `testing` or `latest`.
 
 Both rechunkers use the exact same locally built image in that run. The native
 rechunker uses the ordinary `testing` image as its previous packing-plan source
-when available. Chunkah uses its own default packing algorithm. Both retain
-their default maximum of 64 layers; native output can include an additional
-OSTree metadata layer. No custom component assignments, thread counts or
-compression levels are introduced.
+when available. Chunkah uses its own default packing algorithm with a
+**256-layer maximum**, matching Bazzite and Aurora. The native baseline retains
+its default 64-layer maximum plus an additional OSTree metadata layer. This
+compares the two configured pipelines, rather than isolating the rechunking
+algorithm at an equal layer budget. No custom component assignments, thread
+counts or compression levels are introduced.
 
 Chunkah v0.7.1 is pinned by its amd64/arm64 index digest in
 `scripts/chunkah-image.sh`. It mounts the source image read-only and writes an

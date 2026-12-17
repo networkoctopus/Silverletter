@@ -7,9 +7,10 @@ historical results and remaining follow-ups are recorded below.
 
 ## Completed for Intel testing: slimmer additions and standard image chunking
 
-Status: **merged into `testing`; zstd:chunked is the normal publication
-format on that branch; both Intel Macs are reported working. `main` and its
-`latest` images are unchanged.**
+Status: **promoted to `main` with Fedora 45 for Intel, Chunkah and zstd:chunked
+publication for both `latest` and `testing`. The Asahi base remains Fedora 44.
+Both Intel Macs have run the slimming changes; MacBook9,1 has booted the
+Chunkah `testing` image.**
 
 ### Testing branch adoption
 
@@ -685,3 +686,18 @@ treated as an exact or additive prediction of physical storage savings.
   slimming/repacking. Silverletter build dependencies are removed within their build `RUN`,
   and optional appearance assets are downloaded through Setup. Results and
   remaining zstd optimizations are documented above.
+
+## Promotion to main
+
+- Intel images now track Fedora 45. Asahi remains Fedora 44.
+- Normal `latest` and `testing` builds use Chunkah alone at 256 layers.
+  `testing-chunkah` retains the side-by-side comparison.
+- Keep main's concise README with updated Fedora and optional appearance
+  descriptions. Retain the detailed build findings in this roadmap and docs.
+- Preserve main's newer Buildah action pin and the compress-once publisher.
+- Unified storage and partial-pull experiments were local host changes.
+  They are not enabled in the images. GHCR rejected partial requests in the
+  host test, which was reverted. Quay range probes succeeded, but a full
+  Silverletter partial-pull test and any additional registry are deferred.
+- Verify the post-merge `latest` builds and deployments. Keep `testing` aligned
+  with the merged main branch.

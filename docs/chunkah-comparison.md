@@ -10,7 +10,8 @@ Choose your variant and one of these tags:
 
 Keep **publish** off for a validation-only run, or enable it to produce the
 comparison image for deployment. No local build or recompression is required.
-The comparison does not overwrite `testing` or `latest`.
+The comparison does not overwrite `testing` or `latest`. Both normal tags now
+use Chunkah alone with the same 256-layer limit.
 
 Both rechunkers use the same locally built image and target **256 total OCI
 layers**. Chunkah uses `--max-layers 256`. The native tool uses

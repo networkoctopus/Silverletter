@@ -169,7 +169,7 @@ jobs:
 
       - name: Build Image
         id: build_image
-        uses: redhat-actions/buildah-build@719e3c40d8af9790c23eca13f7daa339f2867034 # v3
+        uses: redhat-actions/buildah-build@fe349219661724c38ee6c7c550cf888f5516b32e # v3
         with:
           containerfiles: |
             ${{ env.CONTAINERFILE }}
@@ -189,7 +189,7 @@ jobs:
           source_image="localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
           outputs=()
           case "$DEFAULT_TAG" in
-            testing) outputs=(chunkah) ;;
+            testing|latest) outputs=(chunkah) ;;
             testing-chunkah*) outputs=(rpm-ostree chunkah) ;;
             *) outputs=(rpm-ostree) ;;
           esac
@@ -200,7 +200,7 @@ jobs:
             if [[ "$name" == rpm-ostree ]]; then
               previous=""
               previous_tag="$DEFAULT_TAG"
-              # Both testing tags publish plain images without a native packing plan.
+              # Comparison tags publish plain images without a native packing plan.
               if [[ "$previous_tag" != testing-chunkah* ]]; then
                 reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${previous_tag}"
                 if skopeo inspect --raw "docker://$reference" | jq -e '(.layers | length) == 256' >/dev/null; then

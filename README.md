@@ -5,80 +5,7 @@
 
 **A love letter to 'old' hardware, delivered as a bootc image**
 
-Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). The Intel images on `main` currently track Fedora 44. This `testing` branch evaluates Fedora 45; the separate Asahi variant remains on Fedora 44.
-
-## Fedora 45 testing
-
-Both Intel Containerfiles select `silverblue-main:45` and matching
-`akmods:main-45`. Build from `testing` with variant `macbook9` (or `x86` for
-the MacBook Air), publish enabled and tag `testing`. Do not publish this
-experiment as `latest` or merge it to `main` until build and physical checks pass.
-
-The inspected Fedora 45 base and akmods images both use kernel
-`7.3.6-300.fc45.x86_64`, within the audio integration's supported series.
-Image availability and kernel-series support do not establish that our packages,
-custom modules, themes or first-login setup work on Fedora 45. A full GitHub
-image build, followed by reboot and hardware/desktop checks, is required.
-Retain the known-working Fedora 44 deployment for rollback.
-
-Fedora 45 uses GNOME 51. The updater indicator uses its pinned GNOME 51 implementation
-and new ID; if you previously customized enabled extensions, enable **Uupd
-Activity Indicator** in Extensions after upgrading. Existing user preferences
-are not rewritten. The Air's Thunderbolt indicator declares GNOME 51 support
-after source/API review, but still needs a desktop test on that hardware.
-
-## Slim images and zstd:chunked on testing
-
-The `slim-images` changes are merged into `testing`. In GitHub Actions select
-branch **`testing`**, your image variant, **publish**, and tag **`testing`**.
-One run builds the OS, rechunks it and publishes using **zstd:chunked** with
-stock compression defaults. No intermediate gzip build or second workflow run
-is needed. The `main` branch and its `latest` images retain their existing
-build pipeline.
-
-The build preserves the base RPM inventory, except the intentionally excluded
-`htop`, `nvtop` and unused `hwloc-libs`. Newly added build dependencies are
-explicitly removed without autoremove. Each build records its pinned base
-reference and original package inventory in `/usr/share/silverletter/`.
-The **`testing`** tag uses Chunkah alone with a 256-layer limit. To run both
-rechunkers on the same input and publish Chunkah under a separate tag, choose
-**`testing-chunkah`**. Other tags retain rpm-ostree format 2. See the
-[comparison results and deployment checks](docs/chunkah-comparison.md).
-
-Publication compresses once, verifies zstd:chunked annotations and copies the
-manifest to dated tags before signing the digest. Non-publishing runs validate
-compressed OCI output on the GitHub runner.
-
-Clients must support zstd:chunked before switching; bootc 1.17.1 was verified
-on the tested Fedora deployment. See [roadmap.md](roadmap.md) for compatibility
-checks and the earlier gzip/zstd comparison results. Both Intel variants are
-reported working with native rechunking. Chunkah needs separate deployment
-checks; Asahi deployment remains unverified.
-
-Optional MacTahoe/WhiteSur themes, icons, cursors and Firefox styling are now
-downloaded by **Silverletter Setup** when selected. Downloads use pinned
-revisions and SHA-256 checksums. Themes and icons install under your XDG data
-directory (`~/.local/share/themes` and `~/.local/share/icons` by default), with
-archives cached under `~/.cache/silverletter/appearance`. No theme compilation
-or administrator password is needed. Adwaita, stock GDM and the paired
-wallpapers remain available offline.
-
-When moving from an image with bundled optional themes, open Setup and apply
-the desktop appearance once to install your own copy. GNOME falls back to
-stock styling while those assets are absent. User-installed styles persist
-across image updates and rollbacks. Reverting appearance in Setup restores
-Adwaita and keeps downloaded styles available in Tweaks.
-
-After the MacBook9,1 registry build succeeds, switch when ready:
-
-```sh
-sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:testing
-sudo systemctl reboot
-```
-
-Retain the previous deployment until hardware and Setup checks pass. Use
-`sudo bootc rollback` and reboot to return to it. No hardware driver, firmware
-or power-setting changes accompany the slimming and compression changes.
+Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). The Intel images currently track [Fedora 45](https://fedoraproject.org).
 
 Instead of relegating my 11-year-old, 11-inch laptop to the gap in my couch - I wanted a reliable, modern and secure system with all necessary drivers included, kept close to its upstream base, and carefully tuned to **maximise battery life***.
 
@@ -87,7 +14,6 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## What's in this image - credits to the maintainers of these projects
 
 - A mostly stock Fedora Silverblue experience using Universal Blue's [`silverblue-main`](https://github.com/ublue-os/main) base image
-- Stock GNOME login screen (GDM)
 - MacBook Air Broadcom Wi-Fi from [Universal Blue akmods](https://github.com/ublue-os/akmods); Intel Mac camera support from the [FaceTime HD driver](https://github.com/patjak/facetimehd) and [firmware extractor](https://github.com/patjak/facetimehd-firmware)
 - The MacBook9,1 image uses Fedora's in-tree Broadcom Wi-Fi driver and a pinned [Weegee CS4208 audio driver](https://github.com/Weegee/macbook91-cs4208-pub), with initialization code inherited from [leifliddy's MacBook audio driver](https://github.com/leifliddy/macbook12-audio-driver).
 - Thunderbolt power tuning*, PCIe ASPM tuning, firmware compatibility tweaks, [PowerTOP](https://github.com/fenrus75/powertop) tuning, Wi-Fi power saving enable by default
@@ -100,53 +26,8 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## Optional items
 
 - macOS style keyboard remapping provided by [Toshy](https://github.com/RedBearAK/Toshy)
-- macOS inspired desktop and Firefox theming from [WhiteSur GTK and Shell styling](https://github.com/vinceliuice/WhiteSur-gtk-theme)
-- Setup app that adds/removes these items and can restore the default GNOME Flatpak apps from [Flathub](https://flathub.org/) aswell as replace existing ones with Flathub counterparts (The upstream image exchanges the Fedora flatpak repo for Flathub's) 
-
-Setup output, including Toshy's interactive installer output, is saved to
-`~/.local/state/silverletter/initial-setup.log` (or `$XDG_STATE_HOME/silverletter/initial-setup.log`
-when set). The log is replaced on each setup run; hidden password input is not recorded.
-
-Toshy's Python runtime and keymapper are built into each image from pinned
-revision `bd8dbdfe80b374ca2bb0696d611f840df54984de` (v26.12.0). Setup enables
-Toshy for the current user without downloading or compiling dependencies.
-Personal settings remain in `~/.config/toshy`; existing installations are
-backed up under `~/.local/state/silverletter/toshy-setup-*` before migration.
-The first activation may need sudo to grant keyboard access and a new login.
-After booting this image, select Toshy in the setup app's **Install selected**
-page to migrate or repair an existing installation. `toshy-reinstall` uses the
-same setup app backend. Removing Toshy disables its user components and keeps
-personal settings; the shared runtime remains part of the image.
-
-If rolling back to an older image that predates the packaged runtime, restore
-the saved `legacy-venv` to `~/.config/toshy/.venv` and remove the runtime link at
-`~/.local/state/toshy/runtime`, or reinstall Toshy using that older image's setup.
-Keep the backup until the new deployment has been tested.
-
-The runtime follows image updates and rollbacks. When changing the pinned Toshy
-revision, refresh the user files through setup too. This uses upstream's
-`install-user-files` mechanism; Silverletter patches per-user removal to leave
-image-owned input rules intact. To update the pin, change
-`build_files/toshy/version.env` (including the archive checksum), review the
-integration patch and pinned Python dependencies in `build_files/toshy/constraints.txt`,
-and verify the runtime build on each supported Fedora release. Each image also
-records its installed Python packages in
-`/usr/share/silverletter/toshy/installed-packages.txt`.
-
-Newly installed build-only packages are removed after the image's build
-steps finish. Packages already present in the original base are preserved
-(with the three exclusions above), and native runtime libraries are explicit RPM dependencies. Cleanup
-does not run autoremove; the build rechecks Toshy and the setup UI afterward.
-The removed package names and installed sizes are recorded in
-`/usr/share/silverletter/toshy/removed-build-packages.tsv`.
-
-On GNOME 51, the uupd indicator is installed from the checksum-pinned, compiled
-ZIP in upstream's [v2 test release](https://github.com/Vyachean/uupd-indicator/releases/tag/v2).
-GNOME 50 retains its compatible source revision. Both variants are checked for
-JavaScript entrypoints, relative imports, metadata compatibility, and compiled
-settings schemas during the image build.
-
-See [roadmap.md](roadmap.md) for validation results and remaining deployment checks.
+- Optional macOS inspired desktop and Firefox styling, downloaded through Silverletter Setup. The login screen uses stock GDM.
+- Setup app that enables these options and can restore the default GNOME Flatpak apps from [Flathub](https://flathub.org/) or replace existing apps with their Flathub counterparts.
 
 ## Screenshot
 
@@ -278,6 +159,8 @@ Apple, Mac, MacBook Air, MacBook Pro, macOS, and Apple silicon are trademarks of
 
 
 ## Experimental Apple silicon build using Fedora Asahi Remix
+
+The separate Asahi variant remains on Fedora 44.
 
 I liked using the above for my 'old' hardware I decided to try it out on my 'new' M2 machine. It's being tested using the experimental and unofficial base image from [Fedora Asahi Remix Atomic Silverblue image](https://github.com/fedora-asahi-remix-atomic-desktops/images). The build shares the desktop customisations without applying the power optimisation of the Intel variant.
 

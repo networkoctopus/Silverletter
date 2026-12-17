@@ -800,7 +800,18 @@ failure. The next MacBook9 run built the installer successfully but failed
 validation when nested Podman prepared overlay mounts (permission denied).
 Run the temporary validation container privileged to lift the remaining outer
 mount restrictions. Keep the payload identity check and temporary /run.
-A new complete ISO run is required to verify this correction.
 Local disposable Fedora 45/Podman 6.2.1 nested import and image-ID inspection
 passed with both permission settings. The Ubuntu runner's mount denial was
-not reproduced locally; the privileged configuration still needs CI validation.
+not reproduced locally. The subsequent GitHub run passed privileged validation
+for both Intel models.
+
+### Installer kernel selection
+
+The next MacBook9 ISO assembly failed when Titanoboa's wildcard copy found
+initramfs.img files for both 7.3.8 and 7.3.9. Remove stale vmlinuz/initramfs.img
+files only from the temporary live environment, selecting the kernel-core RPM's
+version and retaining module directories and the original embedded payload.
+Validate exactly one matching boot-file pair before starting Titanoboa.
+Regression tests cover stale boot-file removal, module/payload preservation and
+refusing to prune when the selected kernel image is missing. A complete GitHub
+ISO build and installation tests remain outstanding.

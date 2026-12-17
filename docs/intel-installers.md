@@ -33,6 +33,11 @@ The installed-image initramfs is not sufficient for a squashfs live root.
 The installer build adds dracut-live and the dmsquash-live and
 dmsquash-live-autooverlay modules. Btrfs and QEMU dracut omissions are lifted
 only in the temporary environment. Other hardware exclusions remain in place.
+The base can retain older kernel boot files. Remove their vmlinuz and
+initramfs.img files from the temporary live environment before generating its
+initramfs. Keep the kernel-core RPM's boot image and all module directories.
+Titanoboa requires exactly one kernel/initramfs pair for its wildcard copies.
+The embedded production image retains its original files.
 
 The live desktop uses livesys-scripts and GNOME. Launch **Install Silverletter**
 from the application overview. Updater timers and Silverletter Setup's automatic
@@ -54,7 +59,9 @@ A disposable Fedora 45 container test with Podman 6.2.1 imported a small
 payload, then inspected it from fresh containers using both CAP_SYS_ADMIN
 and privileged mode. Both returned the original image ID on the Fedora host.
 This verifies the proposed configuration locally but does not reproduce the
-Ubuntu runner's mount denial. A fresh GitHub ISO run remains necessary.
+Ubuntu runner's mount denial. The subsequent GitHub run passed privileged
+validation for both Intel models, then exposed stale kernel boot files during
+ISO assembly. The single-kernel correction still needs a complete GitHub run.
 
 A successful CI build is not physical installation validation. Test USB boot,
 keyboard/trackpad, display and internal storage on both Intel models. In a VM,

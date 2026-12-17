@@ -5,6 +5,17 @@ from pathlib import Path
 import tomllib
 
 
+def select_live_kernel(root, kernel):
+    """Leave one boot-file pair for Titanoboa's modules/* wildcard copies."""
+    modules = root / "usr/lib/modules"
+    if not kernel or Path(kernel).name != kernel or not (modules / kernel / "vmlinuz").is_file():
+        raise ValueError(f"Missing installed kernel boot image: {kernel}")
+    for directory in modules.iterdir():
+        if directory.is_dir() and directory.name != kernel:
+            for name in ("vmlinuz", "initramfs.img"):
+                (directory / name).unlink(missing_ok=True)
+
+
 def configure(root, profile, reference, image_id):
     if profile not in ("macbookair7", "macbook9"):
         raise ValueError(f"Unsupported installer profile: {profile}")
@@ -71,5 +82,6 @@ def configure(root, profile, reference, image_id):
 
 
 if __name__ == "__main__":
+    select_live_kernel(Path("/"), os.environ["INSTALLER_KERNEL"])
     configure(Path("/"), os.environ["SILVERLETTER_HARDWARE_PROFILE"],
               os.environ["INSTALL_IMAGE_PAYLOAD"], os.environ["PAYLOAD_IMAGE_ID"])

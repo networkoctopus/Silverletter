@@ -12,6 +12,35 @@ spec.loader.exec_module(module)
 
 
 class InstallerConfigTests(unittest.TestCase):
+    def test_select_live_kernel_preserves_modules_and_payload(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            modules = root / 'usr/lib/modules'
+            for kernel in ('old', 'current'):
+                directory = modules / kernel
+                directory.mkdir(parents=True)
+                for name in ('vmlinuz', 'initramfs.img', 'hardware.ko'):
+                    (directory / name).write_text(kernel)
+            payload = root / 'var/lib/containers/storage/payload'
+            payload.mkdir(parents=True)
+            (payload / 'initramfs.img').write_text('unchanged')
+            module.select_live_kernel(root, 'current')
+            for name in ('vmlinuz', 'initramfs.img'):
+                self.assertEqual(list(modules.glob(f'*/{name}')), [modules / 'current' / name])
+            self.assertEqual((modules / 'old/hardware.ko').read_text(), 'old')
+            self.assertEqual((modules / 'current/hardware.ko').read_text(), 'current')
+            self.assertEqual((payload / 'initramfs.img').read_text(), 'unchanged')
+
+    def test_missing_selected_kernel_leaves_existing_boot_files(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            old = root / 'usr/lib/modules/old'
+            old.mkdir(parents=True)
+            (old / 'vmlinuz').write_text('old')
+            with self.assertRaises(ValueError):
+                module.select_live_kernel(root, 'missing')
+            self.assertEqual((old / 'vmlinuz').read_text(), 'old')
+
     def generate(self, profile):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

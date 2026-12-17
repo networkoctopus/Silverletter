@@ -23,7 +23,9 @@ podman tag "$PAYLOAD_IMAGE_ID" "$INSTALL_IMAGE_PAYLOAD"
 loaded_id=$(podman image inspect --format '{{.Id}}' "$INSTALL_IMAGE_PAYLOAD")
 test "${loaded_id#sha256:}" = "${PAYLOAD_IMAGE_ID#sha256:}"
 
-python3 /ctx/configure.py
+# The base can retain boot files for an older kernel. Titanoboa copies these
+# using wildcards, so expose only the installed kernel in this live environment.
+INSTALLER_KERNEL="$kernel" python3 /ctx/configure.py
 install -Dm644 /ctx/anaconda.conf /etc/anaconda/profile.d/silverletter.conf
 
 # Support the squashfs live root and writable overlay while retaining all

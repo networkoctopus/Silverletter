@@ -18,6 +18,13 @@ python3 - <<'PY'
 import json
 from pathlib import Path
 import subprocess
+kernel = subprocess.check_output(
+    ['rpm', '-q', '--qf', '%{evr}.%{arch}', 'kernel-core'], text=True
+).strip()
+modules = Path('/usr/lib/modules')
+for name in ('vmlinuz', 'initramfs.img'):
+    assert list(modules.glob(f'*/{name}')) == [modules / kernel / name], \
+        f'Titanoboa requires exactly one {name}, matching the installed kernel'
 meta = json.loads(Path('/usr/share/silverletter/installer/payload.json').read_text())
 actual = subprocess.check_output(
     ['podman', 'image', 'inspect', '--format', '{{.Id}}', meta['reference']], text=True

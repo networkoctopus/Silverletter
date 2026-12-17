@@ -2,6 +2,7 @@
 # Use the built Fedora image as the tool environment on Ubuntu runners too.
 # No custom layer assignments: rpm-ostree selects its default package chunks.
 set -euo pipefail
+chunk_script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 import_oci_image() {
     local layout=${1:?Missing OCI layout} image=${2:?Missing output image} imported_image
@@ -48,23 +49,7 @@ import_oci_image "$work/chunked" "$output_image"
 # Repacking must preserve the image's bootc identity, metadata and runtime
 # configuration, including its hardware profile. Compare, do not reconstruct.
 podman image inspect "$source_image" "$output_image" > "$work/images.json"
-python3 - "$work/images.json" <<'PY'
-import json
-import sys
-source, output = json.load(open(sys.argv[1]))
-for key in ('Architecture', 'Os'):
-    if source[key] != output[key]:
-        raise SystemExit(f'Chunking changed {key}')
-for key in ('Env', 'Cmd', 'Entrypoint', 'User', 'WorkingDir'):
-    if source['Config'].get(key) != output['Config'].get(key):
-        raise SystemExit(f'Chunking changed container config: {key}')
-for key, value in source['Config'].get('Labels', {}).items():
-    if key.startswith('ostree.'):
-        continue  # Native repacking generates a new commit and layer metadata.
-    if output['Config'].get('Labels', {}).get(key) != value:
-        raise SystemExit(f'Chunking lost image label: {key}')
-print(f'Chunked image verified: {len(output["RootFS"]["Layers"])} layers')
-PY
+python3 "$chunk_script_dir/verify-repacked-image.py" "$work/images.json"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

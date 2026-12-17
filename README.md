@@ -46,10 +46,18 @@ the actual registry compression and chunk annotations are verified before the
 published digest is signed. Non-publishing runs validate compressed OCI output
 on the GitHub runner as well.
 
+Publication compresses once and copies the immutable manifest to the dated tag,
+verifying identical manifests before signing. To compare Chunkah with the
+native rechunker on the same built image, use tag **`testing-chunkah`** instead.
+This publishes a separate comparison image and leaves normal testing intact.
+See [the comparison instructions](docs/chunkah-comparison.md) for measurements,
+deployment checks and returning to the normal tag.
+
 Clients must support zstd:chunked before switching; bootc 1.17.1 was verified
 on the tested Fedora deployment. See [roadmap.md](roadmap.md) for compatibility
-checks and the earlier gzip/zstd comparison results. MacBook9,1 deployment and
-update checks passed; other variants still need their own deployment checks.
+checks and the earlier gzip/zstd comparison results. Both Intel variants are
+reported working with native rechunking. Chunkah needs separate deployment
+checks; Asahi deployment remains unverified.
 
 Optional MacTahoe/WhiteSur themes, icons, cursors and Firefox styling are now
 downloaded by **Silverletter Setup** when selected. Downloads use pinned

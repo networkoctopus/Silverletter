@@ -158,11 +158,13 @@ Decision: leave the current testing pipeline unchanged for now. Keep the
 standard packing and compression defaults; no local builds or recompression
 are needed for this follow-up.
 
-- [ ] Avoid repeating compression for alias tags. The push action currently
-  runs a separate forced-compression push for `testing` and its dated tag.
-  Investigate pushing once, then assigning the dated tag to that exact published
-  manifest/digest using stock tooling. Preserve OCI annotations, verify both
-  tags resolve to the same digest, and sign the final digest.
+- [x] Implement one compressed push followed by digest-preserving alias copies.
+  `scripts/publish-image.sh` uses stock Podman and Skopeo, verifies compression
+  before alias creation, checks every tag's exact manifest, and returns the
+  published digest for signing only after verification succeeds. Lightweight
+  command-level regression tests cover single-push behavior, immutable source
+  selection, changed aliases and malformed/wrong-format inputs. Actual registry
+  publication and elapsed-time validation remain pending on GitHub.
 - [ ] Benchmark that publication change on GitHub. Measured GHCR push durations:
 
   | Run | Image / format | Push step |
@@ -177,6 +179,21 @@ are needed for this follow-up.
   although the quiet push logs do not isolate CPU, transfer and registry time.
   The observed zstd/gzip push difference is about five to six minutes, not
   seconds. Do not promise that saving from a future optimization before testing.
+- [x] Add an isolated Chunkah comparison to the existing manual workflow. Use
+  branch `testing` and tag `testing-chunkah`; the same OS build is passed to
+  both rechunkers, with default packing limits and no custom layer map. Both
+  outputs run the image/runtime/hardware checks, and only Chunkah is selected
+  for the comparison publication. Normal `testing` still uses rpm-ostree.
+  [Instructions and limitations](docs/chunkah-comparison.md) describe the
+  measurement and deployment sequence.
+- [ ] Run the comparison on GitHub and validate deployment on both Intel Macs,
+  a successive changed-content update and rollback before adopting Chunkah.
+  Chunkah v0.7.1 is digest-pinned; its default uncompressed OCI-directory output
+  avoids the intermediate gzip pass and archive piping. The documented plain
+  image conversion removes embedded OSTree data and its two identifying labels;
+  it does not change packages, drivers or the client's active bootc backend.
+  Compare actual CI timings rather than promising a speedup. Avoiding the dated
+  tag's second zstd push is independent of which rechunker is chosen.
 - [ ] Recheck upstream support for direct zstd:chunked output from
   `rpm-ostree compose build-chunked-oci`. The inspected rpm-ostree 2026.3 CLI
   has no compression selector. Our `oci:` handoff generates gzip before Podman

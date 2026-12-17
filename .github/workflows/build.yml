@@ -29,7 +29,7 @@ on:
         default: false
         type: boolean
       tag:
-        description: "Image tag (use testing when publishing from the testing branch)"
+        description: "Image tag (testing, or testing-chunkah for a rechunker comparison)"
         required: true
         default: "testing"
         type: string
@@ -97,6 +97,7 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-appearance.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-compression.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/test-publication.py
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/test-repacked-image.py
           bash -n build_files/16-toshy.sh build_files/toshy/cleanup-build-deps.sh build_files/uupd/install-v2.sh build_files/post-deploy-setup/post-deploy-setup.sh
 
       # This is optional, but if you see that your builds are way too big for the runners, you can enable this by uncommenting the following lines:
@@ -185,23 +186,70 @@ jobs:
         shell: bash
         run: |
           previous=""
-          reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${DEFAULT_TAG}"
+          previous_tag="$DEFAULT_TAG"
+          # Compare the same built filesystem, retaining the regular native
+          # packing-plan baseline instead of reading a plain Chunkah image.
+          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
+            previous_tag=testing
+          fi
+          reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${previous_tag}"
           if skopeo inspect "docker://$reference" >/dev/null 2>&1; then
             previous="$reference"
           fi
+          started=$SECONDS
           bash scripts/chunk-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
             "localhost/${IMAGE_NAME}:chunked" "$previous"
+          printf '\nNative rechunk/export/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare Chunkah using the same source image
+        if: startsWith(env.DEFAULT_TAG, 'testing-chunkah')
+        shell: bash
+        run: |
+          podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:rpm-ostree"
+          printf '\nShared comparison source: `%s`\n' \
+            "$(podman image inspect --format '{{.Id}}' "localhost/${IMAGE_NAME}:${DEFAULT_TAG}")" \
+            >> "$GITHUB_STEP_SUMMARY"
+          started=$SECONDS
+          bash scripts/chunkah-image.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            "localhost/${IMAGE_NAME}:chunkah"
+          printf '\nChunkah pull/rechunk/import: %ss\n' "$((SECONDS - started))" >> "$GITHUB_STEP_SUMMARY"
+          for name in rpm-ostree chunkah; do
+            podman image inspect "localhost/${IMAGE_NAME}:$name" > "$RUNNER_TEMP/$name.json"
+          done
+          python3 - "$RUNNER_TEMP" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          print('\n| Rechunker | Layers | Local uncompressed size |\n| --- | ---: | ---: |')
+          for name in ('rpm-ostree', 'chunkah'):
+              info = json.loads((root / f'{name}.json').read_text())[0]
+              print(f'| {name} | {len(info["RootFS"]["Layers"])} | {info["Size"] / 2**20:.1f} MiB |')
+          PY
 
       - name: Validate image before publication
         shell: bash
+        env:
+          IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
         run: |
-          for tag in ${{ steps.metadata.outputs.tags }}; do
+          images=(chunked)
+          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
+            images+=(chunkah)
+          fi
+          for image in "${images[@]}"; do
+            plain=0
+            [[ "$image" != chunkah ]] || plain=1
+            podman run --rm --read-only --tmpfs /tmp --tmpfs /run \
+              --security-opt label=disable --volume "$PWD/build_files:/ctx:ro" \
+              --volume "$PWD/tests:/tests:ro" --env "SILVERLETTER_EXPECT_PLAIN=$plain" \
+              "localhost/${IMAGE_NAME}:$image" bash /tests/test-image.sh
+          done
+          if [[ "$DEFAULT_TAG" == testing-chunkah* ]]; then
+            podman tag "localhost/${IMAGE_NAME}:chunkah" "localhost/${IMAGE_NAME}:chunked"
+            podman image rm "localhost/${IMAGE_NAME}:rpm-ostree"
+          fi
+          read -r -a tags <<< "$IMAGE_TAGS"
+          for tag in "${tags[@]}"; do
             podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:$tag"
           done
-          podman run --rm --read-only --tmpfs /tmp --tmpfs /run \
-            --security-opt label=disable --volume "$PWD/build_files:/ctx:ro" \
-            --volume "$PWD/tests:/tests:ro" "localhost/${IMAGE_NAME}:chunked" \
-            bash /tests/test-image.sh
 
       # Automatic publishing is limited to the default branch. Manual runs may
       # also publish when explicitly requested through the workflow input.

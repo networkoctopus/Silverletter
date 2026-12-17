@@ -2,6 +2,10 @@
 # Inspect the final image (including after repacking), without booting it.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
+if [[ "${SILVERLETTER_EXPECT_PLAIN:-0}" == 1 ]]; then
+    test -d /sysroot
+    test -z "$(ls -A /sysroot)"
+fi
 python3 - <<'PY'
 from pathlib import Path
 import subprocess

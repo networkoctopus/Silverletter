@@ -730,3 +730,22 @@ treated as an exact or additive prediction of physical storage savings.
 - A regex manager tracks the Chunkah tool image version and its pinned
   multi-architecture digest in `scripts/chunkah-image.sh`. GitHub Actions
   dependencies continue using Renovate's standard manager.
+
+
+## ISO build diagnostics and builder maintenance
+
+- The December 13 ISO run 25 failed when RPM read a checksum-named input
+  while building the installer environment. The previous successful run 24
+  used the same Silverletter image and matching package/build pipeline hashes,
+  but a different builder container. A builder regression or input-cache
+  problem remains a hypothesis, not a confirmed root cause.
+- Remove the deprecated bootc-image-builder action and invoke the maintained
+  image-builder package's compatibility entrypoint directly. Keep Anaconda
+  configuration, Btrfs and kickstart behaviour unchanged.
+- The replacement image-builder-action does not accept our existing config;
+  it requires a separately prepared Anaconda installer container. That larger
+  installer migration is deferred.
+- On failure upload build/pull logs, exact source and builder image metadata,
+  and generated manifest/osbuild JSON files. Retain diagnostics for 14 days.
+- A fresh GitHub ISO build against the current Fedora 45 latest image is still
+  required to verify the workflow and determine whether the failure repeats.

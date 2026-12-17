@@ -1,5 +1,5 @@
 # Allow build scripts to be referenced without being copied into the final image
-ARG FEDORA_VERSION=44
+ARG FEDORA_VERSION=45
 ARG BASE_IMAGE=quay.io/fedora-asahi-remix-atomic-desktops/silverblue:${FEDORA_VERSION}
 
 FROM scratch AS ctx

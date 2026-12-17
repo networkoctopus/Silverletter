@@ -8,7 +8,8 @@ historical results and remaining follow-ups are recorded below.
 ## Completed for Intel testing: slimmer additions and standard image chunking
 
 Status: **promoted to `main` with Fedora 45 for Intel, Chunkah and zstd:chunked
-publication for both `latest` and `testing`. The Asahi base remains Fedora 44.
+publication for both `latest` and `testing`. The Asahi base now selects Fedora 45;
+its build and hardware validation remain outstanding.
 Both Intel Macs have run the slimming changes; MacBook9,1 has booted the
 Chunkah `testing` image.**
 
@@ -701,3 +702,17 @@ treated as an exact or additive prediction of physical storage savings.
   Silverletter partial-pull test and any additional registry are deferred.
 - Verify the post-merge `latest` builds and deployments. Keep `testing` aligned
   with the merged main branch.
+
+
+## Asahi Fedora 45 and scheduled testing updates
+
+- Asahi now selects the upstream Fedora 45 Silverblue base. This promotes
+  directly at the user's request; a Fedora 45 Asahi build and physical
+  deployment have not yet been validated.
+- Twice-weekly schedules build all three variants from both main and testing,
+  publishing latest and testing respectively. Each job checks out its branch
+  and records the actual source revision in image labels.
+- Automatic builds on code pushes are disabled at the user's request.
+  Manual builds and PR validation remain available. Concurrent publication is
+  coordinated per branch, variant and tag.
+- README uses the production Asahi latest tag and documents the schedule.

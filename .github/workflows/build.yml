@@ -5,13 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # Scheduled workflows run from the default branch (main) only.
+    # GitHub starts schedules on main; the branch matrix checks out both branches.
     - cron: '0 3 * * 3,0' # Every Wednesday and Sunday at 3:00 UTC
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '**/README.md'
   workflow_dispatch:
     inputs:
       variant:
@@ -39,26 +34,29 @@ env:
   IMAGE_KEYWORDS: "bootc,ublue,universal-blue,mac,power-saving"
   IMAGE_LOGO_URL: "https://avatars.githubusercontent.com/u/120078124?s=200&v=4"  # Put your own image here for a fancy profile on https://artifacthub.io/!
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
-  DEFAULT_TAG: "${{ github.event_name == 'workflow_dispatch' && inputs.tag || 'latest' }}"
-  PUBLISH_IMAGE: "${{ github.event_name != 'pull_request' && ((github.event_name == 'workflow_dispatch' && inputs.publish) || (github.event_name != 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))) }}"
   IMAGE_COMPRESSION: "zstd:chunked"
   HAS_SIGNING_KEY: "${{ secrets.SIGNING_SECRET != '' }}"
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref || github.run_id }}-${{ inputs.variant || 'automatic' }}-${{ inputs.tag || 'latest' }}
-  cancel-in-progress: true
-
 jobs:
   build_push:
-    name: Build and push ${{ matrix.variant }} image
+    name: Build and push ${{ matrix.variant }} image (${{ matrix.branch }})
     runs-on: ${{ matrix.variant == 'asahi' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
 
     strategy:
       fail-fast: false
       matrix:
-        # Manual runs build the selected variant. Normal x86 publication keeps
-        # its existing name; MacBook9,1 is additive and separately tagged.
+        # Scheduled runs refresh both channels and all hardware variants.
+        branch: ${{ fromJSON(github.event_name == 'schedule' && '["main", "testing"]' || format('["{0}"]', github.ref_name)) }}
         variant: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.variant) || github.event_name == 'schedule' && '["x86", "macbook9", "asahi"]' || '["x86", "macbook9"]') }}
+
+    env:
+      BUILD_BRANCH: ${{ matrix.branch }}
+      DEFAULT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || matrix.branch == 'testing' && 'testing' || 'latest' }}
+      PUBLISH_IMAGE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+
+    concurrency:
+      group: ${{ github.workflow }}-${{ matrix.branch }}-${{ matrix.variant }}-${{ github.event_name == 'workflow_dispatch' && inputs.tag || matrix.branch == 'testing' && 'testing' || 'latest' }}
+      cancel-in-progress: true
 
     permissions:
       contents: read
@@ -69,7 +67,7 @@ jobs:
       - name: Prepare environment
         run: |
           # Dispatch clients may show main's input defaults. Protect latest.
-          if [[ "$GITHUB_REF" == "refs/heads/testing" && "$PUBLISH_IMAGE" == "true" && "$DEFAULT_TAG" != testing* ]]; then
+          if [[ "$BUILD_BRANCH" == "testing" && "$PUBLISH_IMAGE" == "true" && "$DEFAULT_TAG" != testing* ]]; then
             echo '::error::Publish testing using a testing tag.'
             exit 1
           fi
@@ -89,6 +87,9 @@ jobs:
       # These stage versions are pinned by https://github.com/renovatebot/renovate
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Preserve the event checkout for manual runs and PR merge validation.
+          ref: ${{ github.event_name == 'schedule' && matrix.branch || '' }}
 
       - name: Validate user setup and extension packaging
         run: |
@@ -121,6 +122,7 @@ jobs:
           # https://artifacthub.io/docs/topics/repositories/container-images/
           # https://linux.die.net/man/1/date
           echo "date=$(date -u +%Y\-%m\-%d\T%H\:%M\:%S\Z)" >> $GITHUB_OUTPUT
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # Image metadata for https://artifacthub.io/ - This is optional but is highly recommended so we all can get a index of all the custom images
       # The metadata by itself is not going to do anything, you choose if you want your image to be on ArtifactHub or not.
@@ -137,13 +139,14 @@ jobs:
             type=sha,enable=${{ github.event_name == 'pull_request' }}
             type=ref,event=pr
           labels: |
-            io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/README.md
+            org.opencontainers.image.revision=${{ steps.date.outputs.revision }}
+            io.artifacthub.package.readme-url=https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.date.outputs.revision }}/README.md
             org.opencontainers.image.created=${{ steps.date.outputs.date }}
             org.opencontainers.image.description=${{ env.IMAGE_DESC }}
-            org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/README.md
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}/blob/${{ github.sha }}/${{ env.CONTAINERFILE }}
+            org.opencontainers.image.documentation=https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.date.outputs.revision }}/README.md
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}/blob/${{ steps.date.outputs.revision }}/${{ env.CONTAINERFILE }}
             org.opencontainers.image.title=${{ env.IMAGE_NAME }}
-            org.opencontainers.image.url=https://github.com/${{ github.repository }}/tree/${{ github.sha }}
+            org.opencontainers.image.url=https://github.com/${{ github.repository }}/tree/${{ steps.date.outputs.revision }}
             org.opencontainers.image.vendor=${{ github.repository_owner }}
             org.opencontainers.image.version=${{ env.DEFAULT_TAG }}.{{date 'YYYYMMDD'}}
             io.artifacthub.package.deprecated=false
@@ -252,8 +255,8 @@ jobs:
             podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:$tag"
           done
 
-      # Automatic publishing is limited to the default branch. Manual runs may
-      # also publish when explicitly requested through the workflow input.
+      # Scheduled builds publish each branch's channel. Manual runs publish
+      # only when explicitly requested; PR builds never publish.
       - name: Validate compressed image without publication
         if: env.PUBLISH_IMAGE != 'true'
         shell: bash

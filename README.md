@@ -41,7 +41,7 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 | --- | --- |
 | 11-inch MacBook Air, Early 2015 (`MacBookAir7,1`) | `ghcr.io/networkoctopus/silverletter:latest` |
 | 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9:latest` |
-| Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:testing` |
+| Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:latest` |
 
 On MacBook9,1, internal speakers, internal microphone, wired headphone output,
 headphone plug/unplug switching and deep suspend/resume have been verified on
@@ -144,9 +144,11 @@ Note: GitHub requires you to be signed in to download workflow artifacts.
 
 ## Updating
 
-The two Intel `latest` images are built in the same workflow after code pushes
-to `main` and **twice weekly**, every Wednesday and Sunday. Each image publishes
-independently; confirm the job for your hardware succeeds before switching.
+All three variants are built **twice weekly**, every Wednesday and Sunday at
+03:00 UTC. The `main` branch publishes `latest`; the `testing` branch publishes
+`testing`. Builds can also be started manually. Code pushes do not trigger
+builds. Each image publishes independently; confirm the job for your hardware
+succeeds before switching.
 
 `uupd` checks for and stages system and Flatpak updates automatically. The panel indicator shows update activity and tells you when a reboot is needed to enter the staged deployment. GNOME Software updates are disabled because `uupd` handles them.
 
@@ -162,12 +164,12 @@ Apple, Mac, MacBook Air, MacBook Pro, macOS, and Apple silicon are trademarks of
 
 ## Experimental Apple silicon build using Fedora Asahi Remix
 
-The separate Asahi variant remains on Fedora 44.
+The separate Asahi variant tracks Fedora 45.
 
 I liked using the above for my 'old' hardware I decided to try it out on my 'new' M2 machine. It's being tested using the experimental and unofficial base image from [Fedora Asahi Remix Atomic Silverblue image](https://github.com/fedora-asahi-remix-atomic-desktops/images). The build shares the desktop customisations without applying the power optimisation of the Intel variant.
 
 The image is published separately as:
 
 ```text
-ghcr.io/networkoctopus/silverletter-asahi:testing
+ghcr.io/networkoctopus/silverletter-asahi:latest
 ```

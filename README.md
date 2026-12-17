@@ -135,7 +135,19 @@ sudo systemctl reboot
 
 ## Install with the Anaconda ISO
 
-The installer ISO is built weekly. Open the [Build disk images workflow](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml), select the newest successful scheduled run, and download the artifact from the **Artifacts** section at the bottom of the run page. Extract the archive to get the Anaconda ISO, then write it to a USB drive with your preferred image writer.
+Intel installer ISOs are built on the first day of each month at 03:00 UTC.
+Open the workflow for your model, select the newest successful run, and
+download the matching artifact from its
+**Artifacts** section.
+
+| Machine | Installer downloads | Artifact |
+| --- | --- | --- |
+| MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-anaconda-iso` |
+| 12-inch MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9-anaconda-iso` |
+
+Both installers appear in the same scheduled run. Extract the matching archive
+to get the ISO, then write it to a USB drive with your preferred image writer.
+Apple silicon uses an existing Asahi installation and a bootc switch instead.
 
 Note: GitHub requires you to be signed in to download workflow artifacts.
 

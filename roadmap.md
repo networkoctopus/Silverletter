@@ -749,3 +749,16 @@ treated as an exact or additive prediction of physical storage savings.
   and generated manifest/osbuild JSON files. Retain diagnostics for 14 days.
 - A fresh GitHub ISO build against the current Fedora 45 latest image is still
   required to verify the workflow and determine whether the failure repeats.
+
+
+## Intel installer variants
+
+- Monthly ISO runs build MacBookAir7,1 and MacBook9,1 in separate amd64 jobs.
+  Runs are scheduled for the first day of the month at 03:00 UTC.
+  Manual runs can select all, x86 or macbook9. Asahi remains switch-only.
+- Select the matching container payload and generate its kickstart update
+  source from the shared installer config. Keep hardware variants separate
+  through artifact names, diagnostic names and optional S3 destination paths.
+- README lists the per-model artifact names. Download links lead to the same
+  workflow because scheduled runs contain both variants.
+- Full ISO builds and physical installer validation remain outstanding.

@@ -16,8 +16,8 @@ format on that branch; both Intel Macs are reported working. `main` and its
 - Build from **`testing`**, select the variant, enable publishing and use tag
   **`testing`**. One run builds, rechunks, validates, publishes and signs; it no
   longer reads an intermediate `slim-testing` image or requires a second run.
-- Stock rpm-ostree packing defaults and stock Podman zstd:chunked compression
-  defaults apply to all variants. Hardware support and base-package guards
+- All variants target 256 OCI layers with rpm-ostree and use Podman’s default
+  zstd:chunked compression settings. Hardware support and base-package guards
   remain in place. Non-publishing runs also validate compressed OCI output.
 - MacBook9,1 successfully booted the zstd image and verified the update marker.
   The recorded update needed 247.8 MB of layers and took 1m 53.9s, versus
@@ -106,8 +106,8 @@ format on that branch; both Intel Macs are reported working. `main` and its
   command against the local built image. Prefer it over reviving the commented
   legacy rechunk action or adding our own packing algorithm. Upstream lists
   the command among experimental features; validate its output before adoption.
-- [x] Use `--bootc --format-version=2`; leave the maximum layer count at its
-  standard default of 64. Format 2 is upstream's documented choice for
+- [x] Use `--bootc --format-version=2` with the original layer limit of
+  64 for the first comparison. Format 2 is upstream's documented choice for
   reproducible parent-directory metadata. Keep ordinary/default gzip
   compression for the first chunking comparison.
 - [x] Run the stock tool in an appropriate Fedora build container on the CI
@@ -115,7 +115,7 @@ format on that branch; both Intel Macs are reported working. `main` and its
   access and privileges before wiring it into publication. Keep the resulting
   workflow shared between x86 and ARM variants.
 - [x] Reuse the previous image's packing plan through the tool's supported
-  `--previous-build` option when available; the first build must work without
+  `--previous-build` option for matching 256-layer layouts; the first build must work without
   an existing tag. Do not add a custom layer map or custom size tuning.
 - [x] Ensure original image configuration, architecture, bootc metadata,
   revision labels, and hardware artifacts are preserved. Inspect and lint the
@@ -155,7 +155,7 @@ files hidden in older image layers.
 #### Future zstd:chunked work
 
 Decision: leave the current testing pipeline unchanged for now. Keep the
-standard packing and compression defaults; no local builds or recompression
+256-layer target and default compression settings; no local builds or recompression
 are needed for this follow-up.
 
 - [x] Implement one compressed push followed by digest-preserving alias copies.
@@ -181,9 +181,8 @@ are needed for this follow-up.
   seconds. Do not promise that saving from a future optimization before testing.
 - [x] Add an isolated Chunkah comparison to the existing manual workflow. Use
   branch `testing` and tag `testing-chunkah`; the same OS build is passed to
-  both rechunkers, with no custom layer map. Chunkah uses a 256-layer maximum
-  at the user's request, matching Bazzite and Aurora; the native baseline keeps
-  its default 64-layer maximum plus metadata. Both
+  both rechunkers, with no custom layer map. Both target 256 OCI layers. The native
+  budget includes one OSTree metadata layer and 255 data layers. Both
   outputs run the image/runtime/hardware checks, and only Chunkah is selected
   for the comparison publication. Normal `testing` still uses rpm-ostree.
   [Instructions and limitations](docs/chunkah-comparison.md) describe the
@@ -677,7 +676,7 @@ treated as an exact or additive prediction of physical storage savings.
 
 - [x] Inspect the original pipeline: Buildah previously pushed directly to GHCR
   with the legacy rechunker commented out.
-- [x] Adopt the maintained rpm-ostree rechunker with stock packing defaults on
+- [x] Adopt the maintained rpm-ostree rechunker with automatic package grouping on
   testing, preserving configuration and hardware support. Main is unchanged.
 - [x] Record compressed image sizes and changed-content update results after
   slimming/repacking. Silverletter build dependencies are removed within their build `RUN`,

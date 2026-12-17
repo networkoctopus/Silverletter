@@ -1,6 +1,6 @@
 #!/bin/bash
 # Use the built Fedora image as the tool environment on Ubuntu runners too.
-# No custom layer assignments: rpm-ostree selects its default package chunks.
+# Reserve one of 256 OCI layers for OSTree metadata. rpm-ostree packs the rest.
 set -euo pipefail
 chunk_script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -39,7 +39,7 @@ podman run --rm --privileged --security-opt label=disable \
     if [[ -n "$PREVIOUS" ]]; then
         previous_args=(--previous-build "docker://$PREVIOUS")
     fi
-    rpm-ostree compose build-chunked-oci --bootc --format-version=2 \
+    rpm-ostree compose build-chunked-oci --bootc --format-version=2 --max-layers=255 \
         --from=localhost/silverletter-chunk-input:latest \
         --output=oci:/work/chunked \
         "${previous_args[@]}"

@@ -12,14 +12,16 @@ Keep **publish** off for a validation-only run, or enable it to produce the
 comparison image for deployment. No local build or recompression is required.
 The comparison does not overwrite `testing` or `latest`.
 
-Both rechunkers use the exact same locally built image in that run. The native
-rechunker uses the ordinary `testing` image as its previous packing-plan source
-when available. Chunkah uses its own default packing algorithm with a
-**256-layer maximum**, matching Bazzite and Aurora. The native baseline retains
-its default 64-layer maximum plus an additional OSTree metadata layer. This
-compares the two configured pipelines, rather than isolating the rechunking
-algorithm at an equal layer budget. No custom component assignments, thread
-counts or compression levels are introduced.
+Both rechunkers use the same locally built image and target **256 total OCI
+layers**. Chunkah uses `--max-layers 256`. The native tool uses
+`--max-layers=255` because OSTree adds one metadata layer. The workflow reuses
+the ordinary `testing` packing plan only when it already has 256 layers.
+Otherwise rpm-ostree starts from the source image, avoiding the old 65-layer
+layout. Check the actual counts in the Actions summary.
+
+The first successful MacBook9 comparison used the earlier native limit.
+Native produced 65 layers in 621 seconds and Chunkah produced 256 layers in
+113 seconds. Those timings predate the matching layer targets.
 
 Chunkah v0.7.1 is pinned by its amd64/arm64 index digest in
 `scripts/chunkah-image.sh`. It mounts the source image read-only and writes an

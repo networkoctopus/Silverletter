@@ -182,7 +182,7 @@ jobs:
             BASE_IMAGE=${{ steps.base.outputs.reference }}
           oci: true
 
-      - name: Chunk image with rpm-ostree defaults
+      - name: Chunk image with rpm-ostree (256 layers including metadata)
         shell: bash
         run: |
           previous=""
@@ -193,7 +193,8 @@ jobs:
             previous_tag=testing
           fi
           reference="${IMAGE_REGISTRY}/${IMAGE_NAME}:${previous_tag}"
-          if skopeo inspect "docker://$reference" >/dev/null 2>&1; then
+          # A larger limit alone preserves the old 65-layer packing plan.
+          if skopeo inspect --raw "docker://$reference" | jq -e '(.layers | length) == 256' >/dev/null; then
             previous="$reference"
           fi
           started=$SECONDS

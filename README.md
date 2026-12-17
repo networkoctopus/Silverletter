@@ -41,10 +41,10 @@ The build preserves the base RPM inventory, except the intentionally excluded
 explicitly removed without autoremove. Each build records its pinned base
 reference and original package inventory in `/usr/share/silverletter/`.
 Images are repacked with the stock `rpm-ostree compose build-chunked-oci`
-command, format 2 and its default layer limit. Publication uses OCI manifests;
-the actual registry compression and chunk annotations are verified before the
-published digest is signed. Non-publishing runs validate compressed OCI output
-on the GitHub runner as well.
+command, format 2, targeting 255 data layers plus one OSTree metadata layer.
+Publication uses OCI manifests and verifies registry compression and chunk
+annotations before signing the published digest. Non-publishing runs validate
+compressed OCI output on the GitHub runner as well.
 
 Publication compresses once and copies the immutable manifest to the dated tag,
 verifying identical manifests before signing. To compare Chunkah with the

@@ -5,7 +5,7 @@
 
 **A love letter to 'old' hardware, delivered as a bootc image**
 
-Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). The Intel images currently track [Fedora 45](https://fedoraproject.org).
+Silverletter is a bootable container for selected Intel Mac computers, based on [Fedora Silverblue](https://fedoraproject.org/atomic-desktops/silverblue/). The images currently track [Fedora 45](https://fedoraproject.org).
 
 Instead of relegating my 11-year-old, 11-inch laptop to the gap in my couch - I wanted a reliable, modern and secure system with all necessary drivers included, kept close to its upstream base, and carefully tuned to **maximise battery life***.
 
@@ -158,10 +158,7 @@ Note: GitHub requires you to be signed in to download workflow artifacts.
 ## Updating
 
 All three variants are built **twice weekly**, every Wednesday and Sunday at
-03:00 UTC. The `main` branch publishes `latest`; the `testing` branch publishes
-`testing`. Builds can also be started manually. Code pushes do not trigger
-builds. Each image publishes independently; confirm the job for your hardware
-succeeds before switching.
+03:00 UTC.
 
 `uupd` checks for and stages system and Flatpak updates automatically. The panel indicator shows update activity and tells you when a reboot is needed to enter the staged deployment. GNOME Software updates are disabled because `uupd` handles them.
 

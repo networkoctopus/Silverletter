@@ -117,10 +117,24 @@ jobs:
           image-ref: localhost/silverletter-installer:latest
           iso-dest: ${{ github.workspace }}/output/${{ env.IMAGE_NAME }}-live.iso
 
-      - name: Generate ISO checksum
+      - name: Stage ISO and generate checksum
+        shell: bash
+        env:
+          BUILT_ISO: ${{ steps.iso.outputs.iso-dest }}
         run: |
-          cd output
+          set -euo pipefail
+          # Titanoboa may resolve iso-dest relative to its action directory.
+          # Stage the actual reported output for both artifact and S3 uploads.
+          output_dir="$GITHUB_WORKSPACE/output"
+          destination="$output_dir/${IMAGE_NAME}-live.iso"
+          test -s "$BUILT_ISO"
+          mkdir -p "$output_dir"
+          if [[ "$BUILT_ISO" != "$destination" ]]; then
+            mv -- "$BUILT_ISO" "$destination"
+          fi
+          cd "$output_dir"
           sha256sum "${IMAGE_NAME}-live.iso" > "${IMAGE_NAME}-live.iso.sha256"
+          sha256sum --check "${IMAGE_NAME}-live.iso.sha256"
 
       - name: Prepare failure diagnostics
         if: failure()

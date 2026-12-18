@@ -61,7 +61,8 @@ and privileged mode. Both returned the original image ID on the Fedora host.
 This verifies the proposed configuration locally but does not reproduce the
 Ubuntu runner's mount denial. The subsequent GitHub run passed privileged
 validation for both Intel models, then exposed stale kernel boot files during
-ISO assembly. The single-kernel correction still needs a complete GitHub run.
+ISO assembly. With the single-kernel correction, both ISOs assembled
+successfully. Output staging and publication still need a complete GitHub run.
 
 A successful CI build is not physical installation validation. Test USB boot,
 keyboard/trackpad, display and internal storage on both Intel models. In a VM,
@@ -72,6 +73,10 @@ behaviour. These checks are outstanding for the new installer flow.
 Failures retain logs and image metadata under the model's diagnostics artifact.
 Successful builds upload the ISO and SHA-256 checksum under the existing
 per-model artifact names. Optional S3 uploads use separate model directories.
+The workflow stages the ISO from Titanoboa's reported iso-dest output into
+the workspace output directory before computing and verifying its checksum.
+This handles the pinned action resolving the requested destination relative
+to its own directory instead of the workspace.
 
 ## Upstream references
 

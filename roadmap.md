@@ -813,5 +813,16 @@ files only from the temporary live environment, selecting the kernel-core RPM's
 version and retaining module directories and the original embedded payload.
 Validate exactly one matching boot-file pair before starting Titanoboa.
 Regression tests cover stale boot-file removal, module/payload preservation and
-refusing to prune when the selected kernel image is missing. A complete GitHub
-ISO build and installation tests remain outstanding.
+refusing to prune when the selected kernel image is missing. ISO assembly
+subsequently passed for both models; publication and installation tests remain
+outstanding.
+
+### Installer output staging
+
+The next GitHub run successfully assembled both Intel ISOs, confirming the
+single-kernel correction. Checksum generation then failed because the pinned
+Titanoboa action resolved its destination in its own directory. Stage each
+ISO from the action's reported iso-dest output into the workspace output
+directory before generating and verifying SHA-256 checksums. Both artifact
+and S3 uploads continue using that directory. A complete publishing run and
+installation tests remain outstanding.

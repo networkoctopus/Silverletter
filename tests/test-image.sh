@@ -22,7 +22,7 @@ test -x /usr/bin/firefox
 (
     source /etc/os-release
     test "$NAME" = Silverletter
-    test "$PRETTY_NAME" = "Silverletter $VERSION_ID"
+    test "$PRETTY_NAME" = "Silverletter $VERSION_ID (Fedora Remix)"
     test "$LOGO" = silverletter
     cmp /ctx/branding/silverletter.svg "/usr/share/icons/hicolor/scalable/apps/$LOGO.svg"
 )

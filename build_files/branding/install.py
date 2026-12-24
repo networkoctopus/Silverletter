@@ -20,8 +20,12 @@ def install(root):
     lines = release.read_text().splitlines()
     version = next(line.split("=", 1)[1].strip('"') for line in lines
                    if line.startswith("VERSION_ID="))
-    fields = {"NAME": '"Silverletter"', "PRETTY_NAME": f'"Silverletter {version}"',
-              "LOGO": "silverletter"}
+    # OpenLinuxBoot looks for "Fedora" in the OSTree title derived from PRETTY_NAME.
+    fields = {
+        "NAME": '"Silverletter"',
+        "PRETTY_NAME": f'"Silverletter {version} (Fedora Remix)"',
+        "LOGO": "silverletter",
+    }
     lines = [line for line in lines if line.partition("=")[0] not in fields]
     lines.extend(f"{key}={value}" for key, value in fields.items())
     release.write_text("\n".join(lines) + "\n")

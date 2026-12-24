@@ -22,7 +22,7 @@ class SetupWindow(Gtk.ApplicationWindow):
         self.force_run = force_run
         self.set_default_size(780, 680)
         self.set_size_request(640, 520)
-        self.set_icon_name("silverletter-setup")
+        self.set_icon_name("silverletter")
 
         config_home = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
         state_home = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))

@@ -1,6 +1,10 @@
 ---
 name: Build container image
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/README.md'
   pull_request:
     branches:
       - main
@@ -32,7 +36,6 @@ on:
 env:
   IMAGE_DESC: "Silverletter: a power-conscious bootc image for selected Mac computers"
   IMAGE_KEYWORDS: "bootc,ublue,universal-blue,mac,power-saving"
-  IMAGE_LOGO_URL: "https://avatars.githubusercontent.com/u/120078124?s=200&v=4"  # Put your own image here for a fancy profile on https://artifacthub.io/!
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
   IMAGE_COMPRESSION: "zstd:chunked"
   HAS_SIGNING_KEY: "${{ secrets.SIGNING_SECRET != '' }}"
@@ -52,7 +55,7 @@ jobs:
     env:
       BUILD_BRANCH: ${{ matrix.branch }}
       DEFAULT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || matrix.branch == 'testing' && 'testing' || 'latest' }}
-      PUBLISH_IMAGE: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
+      PUBLISH_IMAGE: ${{ github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
 
     concurrency:
       group: ${{ github.workflow }}-${{ matrix.branch }}-${{ matrix.variant }}-${{ github.event_name == 'workflow_dispatch' && inputs.tag || matrix.branch == 'testing' && 'testing' || 'latest' }}
@@ -152,7 +155,7 @@ jobs:
             io.artifacthub.package.deprecated=false
             io.artifacthub.package.keywords=${{ env.IMAGE_KEYWORDS }}
             io.artifacthub.package.license=Apache-2.0
-            io.artifacthub.package.logo-url=${{ env.IMAGE_LOGO_URL }}
+            io.artifacthub.package.logo-url=https://raw.githubusercontent.com/${{ github.repository }}/${{ steps.date.outputs.revision }}/build_files/branding/silverletter.svg
             io.artifacthub.package.prerelease=false
             containers.bootc=1
           sep-tags: " "

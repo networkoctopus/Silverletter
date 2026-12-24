@@ -62,9 +62,16 @@ install -Dm644 /ctx/post-deploy-setup/post-deploy-setup.service \
 install -Dm644 /ctx/post-deploy-setup/silverletter-setup.desktop \
     /usr/share/applications/io.github.networkoctopus.SilverletterSetup.desktop
 
-install -Dm644 /ctx/post-deploy-setup/silverletter-setup.svg \
-    /usr/share/icons/hicolor/scalable/apps/silverletter-setup.svg
+python3 /ctx/branding/install.py
 gtk-update-icon-cache -f /usr/share/icons/hicolor
+
+# Give the greeter the same default even when the base lacks Fedora's override.
+mkdir -p /etc/dconf/db/gdm.d
+cat > /etc/dconf/db/gdm.d/90-silverletter <<'EOF'
+[org/gnome/login-screen]
+logo='/usr/share/pixmaps/silverletter.png'
+EOF
+dconf update
 
 # Enable for all users via systemd user preset / wants symlink
 mkdir -p /usr/lib/systemd/user/graphical-session.target.wants

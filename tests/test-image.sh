@@ -19,6 +19,19 @@ PY
 # Firefox is an explicit Silverletter component, independent of base defaults.
 rpm -q firefox
 test -x /usr/bin/firefox
+(
+    source /etc/os-release
+    test "$NAME" = Silverletter
+    test "$PRETTY_NAME" = "Silverletter $VERSION_ID"
+    test "$LOGO" = silverletter
+    cmp /ctx/branding/silverletter.svg "/usr/share/icons/hicolor/scalable/apps/$LOGO.svg"
+)
+test -s /usr/share/pixmaps/fedora_logo_med.png
+test -s /usr/share/pixmaps/fedora_whitelogo_med.png
+test -s /usr/share/pixmaps/silverletter.png
+test -s /usr/share/plymouth/themes/spinner/watermark.png
+test "$(DCONF_PROFILE=gdm gsettings get org.gnome.login-screen logo)" = "'/usr/share/pixmaps/silverletter.png'"
+fastfetch --logo none --structure os --pipe | grep -F Silverletter
 /usr/lib/toshy/runtime/bin/python /ctx/toshy/check-runtime.py
 /usr/lib/toshy/runtime/bin/python - <<'PY'
 from xkbcommon import xkb

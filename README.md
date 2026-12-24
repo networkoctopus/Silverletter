@@ -1,5 +1,5 @@
 <h1>
-  <img src="build_files/post-deploy-setup/silverletter-setup.svg" width="48" align="absmiddle">
+  <img src="build_files/branding/silverletter.svg" width="48" align="absmiddle">
   Silverletter
 </h1>
 
@@ -26,7 +26,7 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 ## Optional items
 
 - macOS style keyboard remapping provided by [Toshy](https://github.com/RedBearAK/Toshy)
-- Optional macOS inspired desktop and Firefox styling, downloaded through Silverletter Setup. The login screen uses stock GDM.
+- Optional macOS inspired desktop and Firefox styling, downloaded through Silverletter Setup. The login screen uses stock GDM with the Silverletter logo.
 - Setup app that enables these options and can restore the default GNOME Flatpak apps from [Flathub](https://flathub.org/) or replace existing apps with their Flathub counterparts.
 
 ## Screenshot

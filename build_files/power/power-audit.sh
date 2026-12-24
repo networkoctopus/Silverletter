@@ -10,6 +10,7 @@ HEADER="\033[01;36m"
 RESET="\033[00m"
 
 ISSUES=0
+WARNINGS=0
 
 header() {
     echo -e "\n${HEADER}══════════════════════════════════════════${RESET}"
@@ -19,7 +20,7 @@ header() {
 
 pass()  { echo -e "  [${PASS} ] $1"; }
 fail()  { echo -e "  [${FAIL} ] $1"; ISSUES=$((ISSUES+1)); }
-warn()  { echo -e "  [${WARN} ] $1"; }
+warn()  { echo -e "  [${WARN} ] $1"; WARNINGS=$((WARNINGS+1)); }
 info()  { echo -e "  [${INFO} ] $1"; }
 
 if [[ $(id -u) != 0 ]]; then
@@ -376,17 +377,21 @@ header "CPU Package C-States (5s sample)"
 
 if command -v turbostat &>/dev/null; then
     info "Sampling for 5 seconds..."
-    turbostat --quiet --show Pkg%pc2,Pkg%pc3,Pkg%pc6,PkgWatt --interval 5 --num_iterations 1 2>/dev/null \
-        | tail -n +2 | head -5
-    pc6=$(turbostat --quiet --show Pkg%pc6 --interval 5 --num_iterations 1 2>/dev/null \
-        | tail -1 | awk '{print $1}')
-    if [[ -n "$pc6" ]]; then
-        pc6_int=${pc6%.*}
-        if (( pc6_int > 0 )); then
+    if sample=$(LC_ALL=C turbostat --quiet --Summary --show Pkg%pc2,Pkg%pc3,Pkg%pc6,PkgWatt \
+        --interval 5 --num_iterations 1); then
+        printf '%s\n' "$sample"
+        # Unsupported counters can be omitted from the output.
+        pc6=$(awk 'NR == 1 {for (i=1; i<=NF; i++) if ($i == "Pkg%pc6") col=i}
+                   NR == 2 && col {print $col}' <<< "$sample")
+        if [[ ! $pc6 =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+            warn "turbostat did not report PC6 residency"
+        elif [[ $pc6 =~ [1-9] ]]; then
             pass "PC6 residency: ${pc6}%"
         else
             warn "PC6 residency: ${pc6}% — may improve after longer idle"
         fi
+    else
+        warn "turbostat failed to sample package C-states"
     fi
 else
     warn "turbostat not available — install kernel-tools to check C-states"
@@ -419,8 +424,10 @@ fi
 # ─── SUMMARY ───────────────────────────────────────────────────────────────
 header "Summary"
 
-if [[ $ISSUES -eq 0 ]]; then
+if (( ISSUES == 0 && WARNINGS == 0 )); then
     echo -e "  \033[01;32mAll checks passed — power tuning fully active.\033[00m"
+elif (( ISSUES == 0 )); then
+    echo -e "  \033[01;33mNo failures, $WARNINGS warning(s) — review WARN entries above.\033[00m"
 else
     echo -e "  \033[01;31m$ISSUES issue(s) found — review FAIL entries above.\033[00m"
 fi

@@ -12,6 +12,8 @@ systemctl is-enabled --quiet fix-sleep.service
 
 case "$profile" in
     macbookair7)
+        test -x /usr/bin/power-audit.sh
+        command -v turbostat >/dev/null
         test -z "$(modinfo -k "$kernel_version" -F silverletter_bt_fix bluetooth)"
         rpm -q broadcom-wl
         test -f /usr/lib/modprobe.d/broadcom-wl-blacklist.conf

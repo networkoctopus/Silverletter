@@ -50,4 +50,5 @@ install -Dm644 /ctx/power/aspm-tune.service \
 systemctl enable aspm-tune.service
 
 ### ── Power audit script (manual troubleshooting tool) ──
+dnf5 install -y kernel-tools
 install -Dm755 /ctx/power/power-audit.sh /usr/bin/power-audit.sh

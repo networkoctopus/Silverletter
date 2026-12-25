@@ -45,6 +45,8 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 
 ### Candidates (not tested)
 
+The MacBook Air image (`ghcr.io/networkoctopus/silverletter:latest`) is the closest match for these models, but as I don't have access to them, [their power tuning remain less optimised.](#candidate-power-tuning)
+
 | Machine | Model identifier |
 | --- | --- |
 | 13-inch MacBook Air, Early 2015 or 2017 | `MacBookAir7,2` |
@@ -52,6 +54,17 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 | 13-inch MacBook Air, Mid 2013 or Early 2014 | `MacBookAir6,2` |
 | 11-inch MacBook Air, Mid 2012 | `MacBookAir5,1` |
 | 13-inch MacBook Air, Mid 2012 | `MacBookAir5,2` |
+| 13-inch Retina MacBook Pro, Late 2013 or Mid 2014 | `MacBookPro11,1` |
+| 15-inch Retina MacBook Pro, Late 2013 or Mid 2014 (Intel graphics only) | `MacBookPro11,2` |
+| 13-inch Retina MacBook Pro, Late 2012 or Early 2013 | `MacBookPro10,2` |
+| 13-inch MacBook Pro, Mid 2012 | `MacBookPro9,2` |
+
+The 12-inch MacBook image (`ghcr.io/networkoctopus/silverletter-macbook9:latest`) is the closest match for the two models below. Audio, keyboard, trackpad and suspend/resume may require additional model-specific fixes.
+
+| Machine | Model identifier |
+| --- | --- |
+| 12-inch Retina MacBook, 2017 | `MacBook10,1` |
+| 12-inch Retina MacBook, Early 2015 | `MacBook8,1` |
 
 Other models may not boot because the images contain hardware-specific configuration.
 
@@ -66,11 +79,14 @@ An unnecessary power draw on this hardware is [unused Thunderbolt controllers](h
 > [!IMPORTANT]
 > **Thunderbolt is intentionally disabled by default to save power.** If you rely on that port on the daily, this image is probably not for you. I hardly use mine, so the multiple watts—and hours—of power savings are worth it.
 
-This disablement applies only to the `silverletter` image.
-
 **Thunderbolt can be temporarily enabled** via the included GNOME extension - however it's experimental and will be disabled again at suspend/reboot.
 
 This re-enablement has been tested with an Apple Thunderbolt to Gigabit Ethernet Adapter; other Thunderbolt devices may work but are not guaranteed.
+
+<a name="candidate-power-tuning"></a>
+
+> [!NOTE]
+> On the untested MacBook Air and MacBook Pro models, the Air image still blacklists the Thunderbolt driver, but the tray toggle only works on `MacBookAir7,1`. The image also limits `mbpfan`, PCIe ASPM overrides and sleep workarounds to the `MacBookAir7,1`.
 
 ## Power saving audit
 

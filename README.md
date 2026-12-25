@@ -149,8 +149,8 @@ download the matching artifact from its
 
 | Machine | Installer downloads | Artifact |
 | --- | --- | --- |
-| MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-anaconda-iso` |
-| 12-inch MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9-anaconda-iso` |
+| 11-inch MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-anaconda-iso` |
+| 12-inch Retina MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9-anaconda-iso` |
 
 Extract the matching archive to get the ISO, then write it to a USB drive with your preferred image writer.
 Boot the USB and choose **Install Silverletter** from the application overview.

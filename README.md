@@ -43,14 +43,6 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 | 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9:latest` |
 | Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:latest` |
 
-On MacBook9,1, internal speakers, internal microphone, wired headphone output,
-headphone plug/unplug switching and deep suspend/resume have been verified on
-physical hardware. The internal audio uses four channels (two stereo pairs)
-and software volume control. Wired headset microphones are not detected; the
-internal microphone remains in use. See the [audio integration notes](docs/cs4208-resume-test.md)
-for source pins and kernel compatibility. HDMI audio and USB-C display output
-are not covered by this audio validation.
-
 ### Candidates (not tested)
 
 | Machine | Model identifier |
@@ -62,7 +54,6 @@ are not covered by this audio validation.
 | 13-inch MacBook Air, Mid 2012 | `MacBookAir5,2` |
 
 Other models may not boot because the images contain hardware-specific configuration.
-
 
 ## *Battery
 
@@ -77,7 +68,7 @@ An unnecessary power draw on this hardware is [unused Thunderbolt controllers](h
 
 This disablement applies only to the `silverletter` image.
 
-Thunderbolt can be temporarily enabled via the included GNOME extension - however it's experimental and will be disabled again at suspend/reboot.
+**Thunderbolt can be temporarily enabled** via the included GNOME extension - however it's experimental and will be disabled again at suspend/reboot.
 
 This re-enablement has been tested with an Apple Thunderbolt to Gigabit Ethernet Adapter; other Thunderbolt devices may work but are not guaranteed.
 
@@ -133,9 +124,9 @@ sudo bootc rollback
 sudo systemctl reboot
 ```
 
-## Install with the Anaconda ISO
+## Install from ISO
 
-Intel installer ISOs are built on the first day of each month at 03:00 UTC.
+ISOs are built on the first day of each month at 03:00 UTC.
 Open the workflow for your model, select the newest successful run, and
 download the matching artifact from its
 **Artifacts** section.
@@ -145,8 +136,7 @@ download the matching artifact from its
 | MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-anaconda-iso` |
 | 12-inch MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9-anaconda-iso` |
 
-Both installers appear in the same scheduled run. Extract the matching archive
-to get the ISO, then write it to a USB drive with your preferred image writer.
+Extract the matching archive to get the ISO, then write it to a USB drive with your preferred image writer.
 Boot the USB and choose **Install Silverletter** from the application overview.
 Apple silicon uses an existing Asahi installation and a bootc switch instead.
 
@@ -165,7 +155,7 @@ All three variants are built **twice weekly**, every Wednesday and Sunday at
 
 ## Disclaimer
 
-Have fun, but there are no warranties. This personal project is shared in the hope that it is useful. It has only been validated on the test machine, and may fail to boot or work correctly elsewhere. Keep backups and know how to select an earlier deployment before experimenting.
+Have fun, but there are no warranties. This personal project is shared in the hope that it is useful. It has only been validated on my test machines, and may fail to boot or work correctly elsewhere. Keep backups and know how to select an earlier deployment before experimenting.
 
 Silverletter is not provided or supported by Apple, Intel, Red Hat, the Fedora Project, Universal Blue, or the Asahi Linux project. Official Fedora software is available from the [Fedora Project](https://fedoraproject.org/).
 

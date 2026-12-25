@@ -30,7 +30,7 @@ def configure(root, profile, reference, image_id):
         raise ValueError("Unsupported characters in kernel arguments")
     live_args = (
         f"root=live:CDLABEL={label} rd.live.image "
-        "inst.profile=silverletter quiet rhgb"
+        "inst.profile=silverletter rd.plymouth=0 plymouth.enable=0 systemd.show_status=yes"
     )
     if kargs:
         live_args += " " + " ".join(kargs)

@@ -43,6 +43,14 @@ The live desktop uses livesys-scripts and GNOME. Launch **Install Silverletter**
 from the application overview. Updater timers and Silverletter Setup's automatic
 first-login service are masked only in the temporary environment.
 
+Both installer boot entries show kernel and systemd status messages with
+Plymouth disabled. These options live in the ISO's GRUB menu only. On older
+USB media, press `e` at that menu, remove `quiet rhgb` from the `linux` line,
+append `rd.plymouth=0 plymouth.enable=0 systemd.show_status=yes` and press
+Ctrl+X. Record the first failed unit and the last messages before boot stops.
+If SELinux denials appear, repeat with `enforcing=0` added for that boot only
+to see if permissive mode lets the live desktop start.
+
 ## Verification
 
 The CI check verifies live modules, EFI files, Anaconda payload selection,

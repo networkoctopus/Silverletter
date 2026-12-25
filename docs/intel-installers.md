@@ -43,13 +43,13 @@ The live desktop uses livesys-scripts and GNOME. Launch **Install Silverletter**
 from the application overview. Updater timers and Silverletter Setup's automatic
 first-login service are masked only in the temporary environment.
 
-Both installer boot entries show kernel and systemd status messages with
-Plymouth disabled. These options live in the ISO's GRUB menu only. On older
-USB media, press `e` at that menu, remove `quiet rhgb` from the `linux` line,
-append `rd.plymouth=0 plymouth.enable=0 systemd.show_status=yes` and press
-Ctrl+X. Record the first failed unit and the last messages before boot stops.
-If SELinux denials appear, repeat with `enforcing=0` added for that boot only
-to see if permissive mode lets the live desktop start.
+Both installer entries use the graphical splash and boot the live session
+with SELinux permissive (`enforcing=0`). This lets the desktop start despite
+SELinux context failures during live boot. The option is confined to the ISO
+GRUB menu. After installation, check that `getenforce` reports `Enforcing`.
+For verbose boot, press `e` at the USB menu, replace `quiet rhgb` on the
+`linux` line with `rd.plymouth=0 plymouth.enable=0 systemd.show_status=yes`
+and press Ctrl+X.
 
 ## Verification
 

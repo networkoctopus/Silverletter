@@ -64,8 +64,8 @@ class InstallerConfigTests(unittest.TestCase):
                 config = json.loads((root / "usr/lib/bootc-image-builder/iso.yaml").read_text())
                 for entry in config["grub2"]["entries"]:
                     args = entry["linux"].split()
-                    self.assertTrue({"rd.plymouth=0", "plymouth.enable=0", "systemd.show_status=yes"}.issubset(args))
-                    self.assertTrue({"quiet", "rhgb", "enforcing=0", "selinux=0"}.isdisjoint(args))
+                    self.assertTrue({"quiet", "rhgb", "enforcing=0"}.issubset(args))
+                    self.assertTrue({"rd.plymouth=0", "plymouth.enable=0", "selinux=0"}.isdisjoint(args))
                     self.assertIn(f"root=live:CDLABEL={config['label']}", entry["linux"])
                     self.assertEqual("acpi_osi=!Darwin" in entry["linux"], profile == "macbookair7")
                     self.assertEqual("pci=hpbussize=8" in entry["linux"], profile == "macbookair7")
@@ -79,6 +79,7 @@ class InstallerConfigTests(unittest.TestCase):
             self.assertIn(f"--source-imgref=containers-storage:{ref}", ks)
             self.assertIn(f"--target-imgref={ref}", ks)
             self.assertNotIn("localhost/", ks)
+            self.assertNotIn("enforcing=0", ks)
             for destructive_default in ("clearpart", "zerombr", "autopart"):
                 self.assertNotIn(destructive_default, ks)
             self.assertEqual(json.loads((root / "usr/share/silverletter/installer/payload.json").read_text())["reference"], ref)

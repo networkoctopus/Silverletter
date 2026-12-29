@@ -2,7 +2,7 @@
 name: Build container image
 on:
   push:
-    branches: [main]
+    branches: [main, testing]
     paths-ignore:
       - '**/README.md'
   pull_request:
@@ -258,7 +258,7 @@ jobs:
             podman tag "localhost/${IMAGE_NAME}:chunked" "localhost/${IMAGE_NAME}:$tag"
           done
 
-      # Scheduled builds publish each branch's channel. Manual runs publish
+      # Push and scheduled builds publish each branch's channel. Manual runs publish
       # only when explicitly requested; PR builds never publish.
       - name: Validate compressed image without publication
         if: env.PUBLISH_IMAGE != 'true'

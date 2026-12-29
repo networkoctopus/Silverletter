@@ -1,13 +1,12 @@
 """Resolve the latest stable Toshy release for a testing image."""
 import hashlib
-import json
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tarfile
 
-API = 'https://api.github.com/repos/RedBearAK/Toshy'
+REPO = 'https://github.com/RedBearAK/Toshy'
 
 
 def download(url, *args):
@@ -22,11 +21,23 @@ def version(tag):
 
 
 def resolve(baseline):
-    release = json.loads(download(f'{API}/releases/latest'))
-    tag = release['tag_name']
-    if release['draft'] or release['prerelease'] or version(tag) < version(baseline['TOSHY_TAG']):
-        raise ValueError(f'Invalid or outdated Toshy release: {tag!r}')
-    revision = json.loads(download(f'{API}/commits/{tag}'))['sha']
+    # Avoid unauthenticated REST API quotas on shared Actions runners.
+    url = download(f'{REPO}/releases/latest', '--output', '/dev/null',
+                   '--write-out', '%{url_effective}').decode()
+    prefix = f'{REPO}/releases/tag/'
+    if not url.startswith(prefix):
+        raise ValueError(f'Unexpected Toshy release URL: {url!r}')
+    tag = url[len(prefix):]
+    if version(tag) < version(baseline['TOSHY_TAG']):
+        raise ValueError(f'Outdated Toshy release: {tag!r}')
+
+    # For annotated tags, use the peeled commit instead of the tag object.
+    ref = f'refs/tags/{tag}'
+    peeled = ref + '^{}'
+    output = subprocess.check_output(
+        ['git', 'ls-remote', '--exit-code', '--tags', f'{REPO}.git', ref, peeled], text=True)
+    refs = {name: sha for sha, name in (line.split() for line in output.splitlines())}
+    revision = refs.get(peeled, refs.get(ref, ''))
     if not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('Invalid Toshy commit')
     if tag == baseline['TOSHY_TAG'] and revision != baseline['TOSHY_REVISION']:

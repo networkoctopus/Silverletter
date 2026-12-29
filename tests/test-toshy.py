@@ -3,7 +3,6 @@
 import contextlib
 import importlib.util
 import io
-import json
 import os
 from pathlib import Path
 import tempfile
@@ -24,29 +23,41 @@ spec.loader.exec_module(release)
 class ReleaseSelection(unittest.TestCase):
     baseline = {'TOSHY_TAG': 'Toshy_v26.12.5', 'TOSHY_REVISION': 'a' * 40}
 
-    def setUp(self):
-        self.latest = dict(tag_name='Toshy_v26.12.10', draft=False, prerelease=False)
+    def resolve(self, tag, sha, peeled=None):
+        url = f'{release.REPO}/releases/tag/{tag}'.encode()
+        ref = f'refs/tags/{tag}'
+        output = f'{sha}\t{ref}\n'
+        if peeled:
+            output += f'{peeled}\t{ref}^{{}}\n'
+        with mock.patch.object(release.subprocess, 'check_output', side_effect=[url, output]) as run:
+            result = release.resolve(self.baseline)
+            self.assertIn(f'{release.REPO}/releases/latest', run.call_args_list[0].args[0])
+            self.assertEqual(run.call_args.args[0][-2:], [ref, ref + '^{}'])
+            return result
 
     def test_new_stable_release_resolves_tag_to_commit(self):
-        responses = [json.dumps(self.latest), json.dumps({'sha': 'b' * 40})]
-        with mock.patch.object(release, 'download', side_effect=responses) as download:
-            self.assertEqual(release.resolve(self.baseline), ('Toshy_v26.12.10', 'b' * 40))
-            download.assert_called_with(f'{release.API}/commits/Toshy_v26.12.10')
+        tag = 'Toshy_v26.12.10'
+        self.assertEqual(self.resolve(tag, 'b' * 40), (tag, 'b' * 40))
+
+    def test_annotated_tag_uses_peeled_commit(self):
+        tag = self.baseline['TOSHY_TAG']
+        self.assertEqual(self.resolve(tag, 'b' * 40, 'a' * 40), (tag, 'a' * 40))
 
     def test_reject_invalid_releases(self):
-        for change in [dict(draft=True), dict(prerelease=True), dict(tag_name='main'),
-                       dict(tag_name='Toshy_v26.12.4')]:
-            with self.subTest(change=change), mock.patch.object(
-                    release, 'download', return_value=json.dumps(self.latest | change)):
-                with self.assertRaises(ValueError):
-                    release.resolve(self.baseline)
+        for tag in ['main', 'Toshy_v26.12.6-rc1', 'Toshy_v26.12.4']:
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                self.resolve(tag, 'b' * 40)
+        with self.assertRaisesRegex(ValueError, 'Invalid Toshy commit'):
+            self.resolve('Toshy_v26.12.6', 'bad')
+
+    def test_reject_unexpected_redirect(self):
+        with mock.patch.object(release, 'download', return_value=b'https://github.com/login'):
+            with self.assertRaisesRegex(ValueError, 'Unexpected Toshy release URL'):
+                release.resolve(self.baseline)
 
     def test_reject_moved_baseline_tag(self):
-        self.latest['tag_name'] = self.baseline['TOSHY_TAG']
-        responses = [json.dumps(self.latest), json.dumps({'sha': 'b' * 40})]
-        with mock.patch.object(release, 'download', side_effect=responses):
-            with self.assertRaisesRegex(ValueError, 'tag moved'):
-                release.resolve(self.baseline)
+        with self.assertRaisesRegex(ValueError, 'tag moved'):
+            self.resolve(self.baseline['TOSHY_TAG'], 'b' * 40)
 
 
 class RuntimeMigration(unittest.TestCase):

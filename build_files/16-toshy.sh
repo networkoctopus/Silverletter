@@ -1,19 +1,20 @@
 #!/bin/bash
 set -euo pipefail
 
-source /ctx/toshy/version.env
 TOSHY_SOURCE=/usr/share/silverletter/toshy/source
 TOSHY_RUNTIME=/usr/lib/toshy/runtime
 archive=$(mktemp)
-curl --fail --location --retry 3 \
-    "https://codeload.github.com/RedBearAK/Toshy/tar.gz/${TOSHY_REVISION}" \
-    --output "$archive"
-printf '%s  %s\n' "$TOSHY_ARCHIVE_SHA256" "$archive" | sha256sum --check
+# Scheduled jobs use main's workflow with a testing checkout. Resolve here
+# so manual and scheduled testing builds use the same release policy.
+release=$(python3 /ctx/toshy/release.py "$archive")
+read -r _ TOSHY_REVISION _ <<< "$release"
+echo "Building Toshy $release"
 mkdir -p "$TOSHY_SOURCE"
 tar -xzf "$archive" --strip-components=1 -C "$TOSHY_SOURCE"
 rm "$archive"
 patch --batch --fuzz=0 -d "$TOSHY_SOURCE" -p1 < /ctx/toshy/image-integration.patch
 install -m755 /ctx/toshy/reinstall.sh "$TOSHY_SOURCE/scripts/bin/toshy-reinstall.sh"
+printf '%s\n' "$release" > /usr/share/silverletter/toshy/release
 printf '%s\n' "$TOSHY_REVISION" > /usr/share/silverletter/toshy/revision
 install -m644 /ctx/toshy/constraints.txt /usr/share/silverletter/toshy/constraints.txt
 

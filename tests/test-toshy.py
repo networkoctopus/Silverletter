@@ -3,6 +3,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -13,6 +14,39 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('toshy_setup', ROOT / 'build_files/toshy/user-setup.py')
 setup = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(setup)
+
+
+spec = importlib.util.spec_from_file_location('toshy_release', ROOT / 'build_files/toshy/release.py')
+release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(release)
+
+
+class ReleaseSelection(unittest.TestCase):
+    baseline = {'TOSHY_TAG': 'Toshy_v26.12.5', 'TOSHY_REVISION': 'a' * 40}
+
+    def setUp(self):
+        self.latest = dict(tag_name='Toshy_v26.12.10', draft=False, prerelease=False)
+
+    def test_new_stable_release_resolves_tag_to_commit(self):
+        responses = [json.dumps(self.latest), json.dumps({'sha': 'b' * 40})]
+        with mock.patch.object(release, 'download', side_effect=responses) as download:
+            self.assertEqual(release.resolve(self.baseline), ('Toshy_v26.12.10', 'b' * 40))
+            download.assert_called_with(f'{release.API}/commits/Toshy_v26.12.10')
+
+    def test_reject_invalid_releases(self):
+        for change in [dict(draft=True), dict(prerelease=True), dict(tag_name='main'),
+                       dict(tag_name='Toshy_v26.12.4')]:
+            with self.subTest(change=change), mock.patch.object(
+                    release, 'download', return_value=json.dumps(self.latest | change)):
+                with self.assertRaises(ValueError):
+                    release.resolve(self.baseline)
+
+    def test_reject_moved_baseline_tag(self):
+        self.latest['tag_name'] = self.baseline['TOSHY_TAG']
+        responses = [json.dumps(self.latest), json.dumps({'sha': 'b' * 40})]
+        with mock.patch.object(release, 'download', side_effect=responses):
+            with self.assertRaisesRegex(ValueError, 'tag moved'):
+                release.resolve(self.baseline)
 
 
 class RuntimeMigration(unittest.TestCase):

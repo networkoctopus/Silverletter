@@ -1,9 +1,9 @@
 --- a/setup_toshy.py
 +++ b/setup_toshy.py
-@@ -11887,12 +11887,8 @@
+@@ -9790,12 +9790,8 @@
      # Steps that need elevation come last, so a failed elevation cannot stop the steps above.
      # One elevation serves both when both answers are yes.
--    polo_folders_to_remove = polo_ask_remove_helper_folders()
+-    polo_folders_to_remove = polo_helper.polo_ask_remove_helper_folders()
 -    if env_ctx.DISTRO_ID == 'nixos':
 -        # The NixOS module owns the rules file, in a read-only store path.
 -        print('On NixOS the Toshy "udev" rules come from the NixOS module and go away when '

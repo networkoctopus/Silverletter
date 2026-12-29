@@ -1,10 +1,12 @@
 #!/usr/bin/python3
 """Exercise user-data preservation when switching to the image's Toshy runtime."""
 import contextlib
+import hashlib
 import importlib.util
 import io
 import os
 from pathlib import Path
+import tarfile
 import tempfile
 import unittest
 from unittest import mock
@@ -20,44 +22,35 @@ release = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release)
 
 
-class ReleaseSelection(unittest.TestCase):
-    baseline = {'TOSHY_TAG': 'Toshy_v26.12.5', 'TOSHY_REVISION': 'a' * 40}
+class MainBranchSelection(unittest.TestCase):
+    def test_resolves_only_main(self):
+        with mock.patch.object(release.subprocess, 'check_output',
+                               return_value='a' * 40 + '\trefs/heads/main\n') as run:
+            self.assertEqual(release.resolve(), 'a' * 40)
+            self.assertEqual(run.call_args.args[0][-1], 'refs/heads/main')
 
-    def resolve(self, tag, sha, peeled=None):
-        url = f'{release.REPO}/releases/tag/{tag}'.encode()
-        ref = f'refs/tags/{tag}'
-        output = f'{sha}\t{ref}\n'
-        if peeled:
-            output += f'{peeled}\t{ref}^{{}}\n'
-        with mock.patch.object(release.subprocess, 'check_output', side_effect=[url, output]) as run:
-            result = release.resolve(self.baseline)
-            self.assertIn(f'{release.REPO}/releases/latest', run.call_args_list[0].args[0])
-            self.assertEqual(run.call_args.args[0][-2:], [ref, ref + '^{}'])
-            return result
+    def test_reject_invalid_refs(self):
+        for output in ['', 'bad\trefs/heads/main', 'a' * 40 + '\trefs/tags/main',
+                       'a' * 40 + '\trefs/heads/other']:
+            with self.subTest(output=output), mock.patch.object(
+                    release.subprocess, 'check_output', return_value=output):
+                with self.assertRaises(ValueError):
+                    release.resolve()
 
-    def test_new_stable_release_resolves_tag_to_commit(self):
-        tag = 'Toshy_v26.12.10'
-        self.assertEqual(self.resolve(tag, 'b' * 40), (tag, 'b' * 40))
-
-    def test_annotated_tag_uses_peeled_commit(self):
-        tag = self.baseline['TOSHY_TAG']
-        self.assertEqual(self.resolve(tag, 'b' * 40, 'a' * 40), (tag, 'a' * 40))
-
-    def test_reject_invalid_releases(self):
-        for tag in ['main', 'Toshy_v26.12.6-rc1', 'Toshy_v26.12.4']:
-            with self.subTest(tag=tag), self.assertRaises(ValueError):
-                self.resolve(tag, 'b' * 40)
-        with self.assertRaisesRegex(ValueError, 'Invalid Toshy commit'):
-            self.resolve('Toshy_v26.12.6', 'bad')
-
-    def test_reject_unexpected_redirect(self):
-        with mock.patch.object(release, 'download', return_value=b'https://github.com/login'):
-            with self.assertRaisesRegex(ValueError, 'Unexpected Toshy release URL'):
-                release.resolve(self.baseline)
-
-    def test_reject_moved_baseline_tag(self):
-        with self.assertRaisesRegex(ValueError, 'tag moved'):
-            self.resolve(self.baseline['TOSHY_TAG'], 'b' * 40)
+    def test_download_by_commit_and_verify_archive(self):
+        revision = 'a' * 40
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'source.tar.gz'
+            with tarfile.open(archive, 'w:gz', pax_headers={'comment': revision}) as source:
+                source.addfile(tarfile.TarInfo('setup_toshy.py'))
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            with mock.patch.object(release, 'resolve', side_effect=[revision, 'b' * 40]), \
+                    mock.patch.object(release.subprocess, 'run') as download:
+                self.assertEqual(release.fetch(archive), ('main', revision, digest))
+                self.assertIn(f'https://codeload.github.com/RedBearAK/Toshy/tar.gz/{revision}',
+                              download.call_args.args[0])
+                with self.assertRaisesRegex(ValueError, 'Unexpected commit'):
+                    release.fetch(archive)
 
 
 class RuntimeMigration(unittest.TestCase):

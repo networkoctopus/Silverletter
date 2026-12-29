@@ -1,4 +1,4 @@
-# Runtime versions validated with Toshy v26.12.0. Review when updating the source pin.
+# Constrain Python dependencies independently of the Toshy source revision.
 annotated-types==0.8.0
 anyascii==0.3.3
 appdirs==1.4.4
@@ -6,9 +6,7 @@ cffi==2.1.1
 dbus-python==1.5.1
 evdev==2.0.0
 hyprpy==0.2.1
-i3ipc==2.2.1
 inotify-simple==2.0.1
-lockfile==0.12.2
 ordered-set==4.1.0
 packaging==26.4
 pillow==13.0.0
@@ -24,8 +22,6 @@ pywayland==0.4.19
 setuptools==84.2.1
 six==1.17.0
 sv-ttk==2.6.1
-systemd-python==235
-tk==0.1.0
 typing-extensions==4.16.0
 typing-inspection==0.4.5
 watchdog==7.1.1

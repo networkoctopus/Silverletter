@@ -5,7 +5,7 @@ TOSHY_SOURCE=/usr/share/silverletter/toshy/source
 TOSHY_RUNTIME=/usr/lib/toshy/runtime
 archive=$(mktemp)
 # Scheduled jobs use main's workflow with a testing checkout. Resolve here
-# so manual and scheduled testing builds use the same release policy.
+# so manual and scheduled testing builds use the same upstream branch.
 release=$(python3 /ctx/toshy/release.py "$archive")
 read -r _ TOSHY_REVISION _ <<< "$release"
 echo "Building Toshy $release"
@@ -13,7 +13,11 @@ mkdir -p "$TOSHY_SOURCE"
 tar -xzf "$archive" --strip-components=1 -C "$TOSHY_SOURCE"
 rm "$archive"
 patch --batch --fuzz=0 -d "$TOSHY_SOURCE" -p1 < /ctx/toshy/image-integration.patch
-install -m755 /ctx/toshy/reinstall.sh "$TOSHY_SOURCE/scripts/bin/toshy-reinstall.sh"
+# Deskflow support is opt-in. Check the command and helper are packaged.
+test -x "$TOSHY_SOURCE/app/scripts/bin/toshy-remote-keys.sh"
+test -s "$TOSHY_SOURCE/app/remotekeys/remotekeys.py"
+test -s "$TOSHY_SOURCE/app/systemd-user-service-units/toshy-remote-keys.service"
+install -m755 /ctx/toshy/reinstall.sh "$TOSHY_SOURCE/app/scripts/bin/toshy-reinstall.sh"
 printf '%s\n' "$release" > /usr/share/silverletter/toshy/release
 printf '%s\n' "$TOSHY_REVISION" > /usr/share/silverletter/toshy/revision
 install -m644 /ctx/toshy/constraints.txt /usr/share/silverletter/toshy/constraints.txt

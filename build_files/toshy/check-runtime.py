@@ -4,7 +4,7 @@ import importlib
 import subprocess
 import sys
 
-for name in ['dbus', 'lockfile', 'psutil', 'systemd.journal', 'watchdog', 'xkbcommon',
+for name in ['dbus', 'psutil', 'watchdog', 'xkbcommon',
              'evdev', 'pywayland', 'PIL', 'sv_ttk', 'tkinter', 'xwaykeyz.config_api']:
     importlib.import_module(name)
 

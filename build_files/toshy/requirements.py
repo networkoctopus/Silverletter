@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Read the pinned installer's dependency list without executing its user setup."""
+"""Read the upstream installer's dependency list without executing its user setup."""
 import ast
 import sys
 from pathlib import Path

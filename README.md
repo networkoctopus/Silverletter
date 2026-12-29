@@ -39,13 +39,13 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 
 | Machine | Image |
 | --- | --- |
-| 11-inch MacBook Air, Early 2015 (`MacBookAir7,1`) | `ghcr.io/networkoctopus/silverletter:latest` |
-| 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9:latest` |
+| 11-inch MacBook Air, Early 2015 (`MacBookAir7,1`) | `ghcr.io/networkoctopus/silverletter-macbookair7.1:latest` |
+| 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9.1:latest` |
 | Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:latest` |
 
 ### Candidates (not tested)
 
-The MacBook Air image (`ghcr.io/networkoctopus/silverletter:latest`) is the closest match for these models, but as I don't have access to them, [their power tuning remain less optimised.](#candidate-power-tuning)
+The MacBook Air image (`ghcr.io/networkoctopus/silverletter-macbookair7.1:latest`) is the closest match for these models, but as I don't have access to them, [their power tuning remain less optimised.](#candidate-power-tuning)
 
 | Machine | Model identifier |
 | --- | --- |
@@ -59,7 +59,7 @@ The MacBook Air image (`ghcr.io/networkoctopus/silverletter:latest`) is the clos
 | 13-inch Retina MacBook Pro, Late 2012 or Early 2013 | `MacBookPro10,2` |
 | 13-inch MacBook Pro, Mid 2012 | `MacBookPro9,2` |
 
-The 12-inch MacBook image (`ghcr.io/networkoctopus/silverletter-macbook9:latest`) is the closest match for the two models below. Audio, keyboard, trackpad and suspend/resume may require additional model-specific fixes.
+The 12-inch MacBook image (`ghcr.io/networkoctopus/silverletter-macbook9.1:latest`) is the closest match for the two models below. Audio, keyboard, trackpad and suspend/resume may require additional model-specific fixes.
 
 | Machine | Model identifier |
 | --- | --- |
@@ -105,18 +105,18 @@ If you already run a bootc-managed system, inspect its current state first:
 sudo bootc status
 ```
 
-Select the image that matches your hardware.
+Select the image that matches your hardware. Use `:testing` in place of `:latest` for the testing channel.
 
 For the MacBook Air (`MacBookAir7,1`):
 
 ```bash
-sudo bootc switch ghcr.io/networkoctopus/silverletter:latest
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbookair7.1:latest
 ```
 
 For the 12-inch MacBook (`MacBook9,1`):
 
 ```bash
-sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9:latest
+sudo bootc switch ghcr.io/networkoctopus/silverletter-macbook9.1:latest
 ```
 
 These images contain different hardware configuration. After switching to the
@@ -149,8 +149,8 @@ download the matching artifact from its
 
 | Machine | Installer downloads | Artifact |
 | --- | --- | --- |
-| 11-inch MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-anaconda-iso` |
-| 12-inch Retina MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9-anaconda-iso` |
+| 11-inch MacBook Air (`MacBookAir7,1`) | [MacBook Air ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbookair7.1-anaconda-iso` |
+| 12-inch Retina MacBook (`MacBook9,1`) | [MacBook ISO](https://github.com/networkoctopus/Silverletter/actions/workflows/build-iso.yml?query=branch%3Amain) | `silverletter-macbook9.1-anaconda-iso` |
 
 Extract the matching archive to get the ISO, then write it to a USB drive with your preferred image writer.
 Boot the USB and choose **Install Silverletter** from the application overview.

@@ -16,11 +16,11 @@ on:
       variant:
         description: "Image variant to build"
         required: true
-        default: "x86"
+        default: "MacBookAir7,1"
         type: choice
         options:
-          - x86
-          - macbook9
+          - "MacBookAir7,1"
+          - "MacBook9,1"
           - asahi
       publish:
         description: "Publish the built images to GHCR"
@@ -50,9 +50,10 @@ jobs:
       matrix:
         # Scheduled runs refresh both channels and all hardware variants.
         branch: ${{ fromJSON(github.event_name == 'schedule' && '["main", "testing"]' || format('["{0}"]', github.ref_name)) }}
-        variant: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.variant) || github.event_name == 'schedule' && '["x86", "macbook9", "asahi"]' || '["x86", "macbook9"]') }}
+        variant: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.variant) || github.event_name == 'schedule' && '["MacBookAir7,1", "MacBook9,1", "asahi"]' || '["MacBookAir7,1", "MacBook9,1"]') }}
 
     env:
+      VARIANT: ${{ matrix.variant }}
       BUILD_BRANCH: ${{ matrix.branch }}
       DEFAULT_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || matrix.branch == 'testing' && 'testing' || 'latest' }}
       PUBLISH_IMAGE: ${{ github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
@@ -76,16 +77,24 @@ jobs:
           fi
           # Lowercase the image uri
           echo "IMAGE_REGISTRY=${IMAGE_REGISTRY,,}" >> ${GITHUB_ENV}
-          IMAGE_NAME="silverletter"
-          CONTAINERFILE="Containerfile"
-          if [[ "${{ matrix.variant }}" == "asahi" ]]; then
-            IMAGE_NAME="${IMAGE_NAME}-asahi"
-            CONTAINERFILE="Containerfile.asahi"
-          elif [[ "${{ matrix.variant }}" == "macbook9" ]]; then
-            IMAGE_NAME="${IMAGE_NAME}-macbook9"
-            CONTAINERFILE="Containerfile.macbook9"
-          fi
-          echo "IMAGE_NAME=${IMAGE_NAME,,}" >> ${GITHUB_ENV}
+          # Keep existing bootc deployments on their original repositories updated.
+          case "$VARIANT" in
+            MacBookAir7,1)
+              IMAGE_NAME=silverletter-macbookair7.1
+              LEGACY_IMAGE_NAME=silverletter
+              CONTAINERFILE=Containerfile ;;
+            MacBook9,1)
+              IMAGE_NAME=silverletter-macbook9.1
+              LEGACY_IMAGE_NAME=silverletter-macbook9
+              CONTAINERFILE=Containerfile.macbook9 ;;
+            asahi)
+              IMAGE_NAME=silverletter-asahi
+              LEGACY_IMAGE_NAME=""
+              CONTAINERFILE=Containerfile.asahi ;;
+            *) echo "Unknown variant: $VARIANT" >&2; exit 1 ;;
+          esac
+          echo "IMAGE_NAME=$IMAGE_NAME" >> "$GITHUB_ENV"
+          echo "LEGACY_IMAGE_NAME=$LEGACY_IMAGE_NAME" >> "$GITHUB_ENV"
           echo "CONTAINERFILE=${CONTAINERFILE}" >> ${GITHUB_ENV}
       # These stage versions are pinned by https://github.com/renovatebot/renovate
       - name: Checkout
@@ -286,7 +295,8 @@ jobs:
           IMAGE_TAGS: ${{ steps.metadata.outputs.tags }}
         run: |
           bash scripts/publish-image.sh "localhost/${IMAGE_NAME}:chunked" \
-            "${IMAGE_REGISTRY}/${IMAGE_NAME}" "$IMAGE_TAGS"
+            "${IMAGE_REGISTRY}/${IMAGE_NAME}" "$IMAGE_TAGS" \
+            "${LEGACY_IMAGE_NAME:+$IMAGE_REGISTRY/$LEGACY_IMAGE_NAME}"
 
       # This section is optional and only needs to be enabled if you plan on distributing
       # your project for others to consume. You will need to create a public and private key
@@ -301,8 +311,10 @@ jobs:
       - name: Sign container image
         if: env.PUBLISH_IMAGE == 'true' && env.HAS_SIGNING_KEY == 'true'
         run: |
-          IMAGE_FULL="${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}"
-          cosign sign -y --key env://COSIGN_PRIVATE_KEY "$IMAGE_FULL@$IMAGE_DIGEST"
+          for name in "$IMAGE_NAME" "$LEGACY_IMAGE_NAME"; do
+            [[ -n "$name" ]] || continue
+            cosign sign -y --key env://COSIGN_PRIVATE_KEY "$IMAGE_REGISTRY/$name@$IMAGE_DIGEST"
+          done
         env:
           IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
           COSIGN_EXPERIMENTAL: false

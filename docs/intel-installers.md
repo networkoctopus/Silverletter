@@ -1,7 +1,7 @@
 # Intel installer builds
 
 The ISO workflow uses a pinned Titanoboa action. It runs on the first of each
-month at 03:00 UTC, or manually for x86, macbook9 or both. Code pushes do
+month at 03:00 UTC, or manually for `MacBookAir7,1`, `MacBook9,1` or both. Code pushes do
 not build ISOs. Asahi uses an existing installation and a bootc switch.
 
 ## Image separation

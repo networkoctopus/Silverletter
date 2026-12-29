@@ -52,7 +52,7 @@ class InstallerConfigTests(unittest.TestCase):
                 (repo / "build_files/power/silverletter.toml").read_text())
             (kargs / "thunderbolt.toml").write_text(
                 (repo / "build_files/thunderbolt-extension/silverletter-thunderbolt.toml").read_text())
-        image = "silverletter-macbook9" if profile == "macbook9" else "silverletter"
+        image = "silverletter-macbook9.1" if profile == "macbook9" else "silverletter-macbookair7.1"
         ref = f"ghcr.io/networkoctopus/{image}:latest"
         module.configure(root, profile, ref, "a" * 64)
         return root, ref

@@ -43,7 +43,7 @@ if tool == 'podman':
 elif args[0] == 'copy':
     assert '--preserve-digests' in args
 elif args[0] == 'inspect':
-    if os.environ.get('BAD_ALIAS') and args[-1].endswith(':testing.20261217'):
+    if os.environ.get('BAD_ALIAS') and args[-1].endswith(os.environ['BAD_ALIAS']):
         payload += b' '
     sys.stdout.buffer.write(payload)
 else:
@@ -58,9 +58,9 @@ else:
                         GITHUB_OUTPUT=str(self.work / 'output'),
                         GITHUB_STEP_SUMMARY=str(self.work / 'summary'))
 
-    def publish(self, tags='testing testing.20261217'):
+    def publish(self, tags='testing testing.20261217', legacy=''):
         return subprocess.run(['bash', str(ROOT / 'scripts/publish-image.sh'),
-                               'localhost/fixture:chunked', 'ghcr.io/example/fixture', tags],
+                               'localhost/fixture:chunked', 'ghcr.io/example/fixture', tags, legacy],
                               env=self.env, text=True, capture_output=True)
 
     def test_compresses_once_and_copies_alias_from_digest(self):
@@ -74,8 +74,27 @@ else:
                                   'docker://ghcr.io/example/fixture:testing.20261217']])
         self.assertEqual((self.work / 'output').read_text(), f'digest={self.digest}\n')
 
+    def test_legacy_repository_receives_every_tag_from_same_digest(self):
+        tags = ['latest', 'latest.20261217', '20261217']
+        result = self.publish(' '.join(tags), legacy='ghcr.io/example/old')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        commands = [json.loads(line) for line in (self.work / 'commands').read_text().splitlines()]
+        self.assertEqual(sum(cmd[0] == 'podman' for cmd in commands), 1)
+        copies = [cmd for cmd in commands if cmd[:2] == ['skopeo', 'copy']]
+        self.assertEqual({cmd[-2] for cmd in copies}, {f'docker://ghcr.io/example/fixture@{self.digest}'})
+        for tag in tags:
+            target = f'docker://ghcr.io/example/old:{tag}'
+            self.assertIn(target, [cmd[-1] for cmd in copies])
+            self.assertIn(['skopeo', 'inspect', '--raw', target], commands)
+
+    def test_legacy_mismatch_blocks_signing_output(self):
+        self.env['BAD_ALIAS'] = '/old:testing'
+        result = self.publish(legacy='ghcr.io/example/old')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.work / 'output').exists())
+
     def test_alias_manifest_change_prevents_success_output(self):
-        self.env['BAD_ALIAS'] = '1'
+        self.env['BAD_ALIAS'] = ':testing.20261217'
         self.assertNotEqual(self.publish().returncode, 0)
         self.assertFalse((self.work / 'output').exists())
 

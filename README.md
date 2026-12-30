@@ -43,6 +43,8 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 | 12-inch Retina MacBook, Early 2016 (`MacBook9,1`) | `ghcr.io/networkoctopus/silverletter-macbook9.1:latest` |
 | Apple silicon M2 Mac | `ghcr.io/networkoctopus/silverletter-asahi:latest` |
 
+On `MacBook9,1`, starting deep suspend with the lid open temporarily disables lid wake to prevent an immediate resume. Press the **power button** to wake the Mac. Closing and reopening the lid during that sleep may not wake it. If you suspend by closing the lid, opening it can still wake the Mac.
+
 ### Candidates (not tested)
 
 The MacBook Air image (`ghcr.io/networkoctopus/silverletter-macbookair7.1:latest`) is the closest match for these models, but as I don't have access to them, [their power tuning remain less optimised.](#candidate-power-tuning)

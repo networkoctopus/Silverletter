@@ -12,6 +12,8 @@ systemctl is-enabled --quiet fix-sleep.service
 
 case "$profile" in
     macbookair7)
+        test ! -x /usr/libexec/macbook9-lid-wake
+        test ! -s /usr/lib/systemd/system/systemd-suspend.service.d/50-silverletter-lid-wake.conf
         test -x /usr/bin/power-audit.sh
         command -v turbostat >/dev/null
         test -z "$(modinfo -k "$kernel_version" -F silverletter_bt_fix bluetooth)"
@@ -23,6 +25,8 @@ case "$profile" in
         systemctl is-enabled --quiet mbpfan.service
         ;;
     macbook9)
+        test -x /usr/libexec/macbook9-lid-wake
+        test -s /usr/lib/systemd/system/systemd-suspend.service.d/50-silverletter-lid-wake.conf
         ! rpm -q broadcom-wl
         test ! -e /usr/lib/modprobe.d/broadcom-wl-blacklist.conf
         test ! -e /usr/lib/bootc/kargs.d/silverletter.toml

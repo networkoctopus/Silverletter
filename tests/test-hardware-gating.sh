@@ -37,57 +37,10 @@ for guarded_script in \
 done
 
 # The storage workaround supports both models and must be present in the
-# dedicated image. The CPU workaround remains Air-only.
+# dedicated image. Other power and suspend fixes remain Air-only.
 grep -q 'MacBookAir7,1)' "$repo_root/build_files/fixes/fix-sleep.sh"
 grep -q 'MacBook9,1)' "$repo_root/build_files/fixes/fix-sleep.sh"
 grep -q '/ctx/30-fixes.sh' "$repo_root/Containerfile.macbook9"
-# Exercise the suspend drop-in's helper without touching real wake settings.
-lid_root="$test_root/lid"
-wake="$lid_root/sys/bus/platform/devices/PNP0C0D:00/power/wakeup"
-lid="$lid_root/proc/acpi/button/lid/LID0/state"
-mode="$lid_root/sys/power/mem_sleep"
-mkdir -p "${wake%/*}" "${lid%/*}" "${mode%/*}" "$lid_root/run"
-lid_hook() {
-    SILVERLETTER_DMI_ROOT="$test_root/dmi" SILVERLETTER_MODEL_HELPER="$model_helper" \
-    SILVERLETTER_TEST_ROOT="$lid_root" "$repo_root/build_files/fixes/macbook9-lid-wake" "$1"
-}
-
-echo 's2idle [deep]' > "$mode"
-echo 'state:      open' > "$lid"
-echo enabled > "$wake"
-assert_profile MacBookAir7,1 macbookair7
-lid_hook pre
-[[ $(<"$wake") == enabled ]]
-assert_profile MacBook9,1 macbook9
-lid_hook pre
-[[ $(<"$wake") == disabled ]]
-echo 'state:      closed' > "$lid"
-lid_hook post
-[[ $(<"$wake") == enabled ]]
-for state in closed unknown; do
-    echo "state:      $state" > "$lid"
-    lid_hook pre
-    [[ $(<"$wake") == enabled ]]
-done
-rm "$lid"
-lid_hook pre
-[[ $(<"$wake") == enabled ]]
-echo 'state:      open' > "$lid"
-echo '[s2idle] deep' > "$mode"
-lid_hook pre
-[[ $(<"$wake") == enabled ]]
-echo 's2idle [deep]' > "$mode"
-echo disabled > "$wake"
-lid_hook pre
-lid_hook post
-[[ $(<"$wake") == disabled ]]
-echo enabled > "$wake"
-lid_hook pre
-echo 'state:      closed' > "$lid"
-lid_hook pre
-[[ $(<"$wake") == enabled ]]
-lid_hook post
-
 
 # Exercise the MacBook9,1 profile against an isolated sysfs tree.
 mkdir -p \

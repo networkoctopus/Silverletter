@@ -10,6 +10,9 @@ test -s "$initramfs"
 test -x /usr/lib/systemd/scripts/fix-sleep.sh
 systemctl is-enabled --quiet fix-sleep.service
 
+test "$(gsettings get org.gnome.shell.keybindings toggle-overview)" = "['XF86LaunchA']"
+test "$(gsettings get org.gnome.shell.keybindings toggle-application-view)" = "['<Super>a', 'XF86LaunchB']"
+
 case "$profile" in
     macbookair7)
         test ! -x /usr/libexec/macbook9-lid-wake

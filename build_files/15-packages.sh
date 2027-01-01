@@ -133,4 +133,15 @@ show-reboot-required=true
 transparency-mode='DYNAMIC'
 EOF
 
+# The Intel MacBooks send these media keys without holding Fn.
+case "${SILVERLETTER_HARDWARE_PROFILE:-}" in
+    macbookair7|macbook9)
+        cat > /etc/dconf/db/local.d/20-macbook-keybindings <<'EOF'
+[org/gnome/shell/keybindings]
+toggle-overview=['XF86LaunchA']
+toggle-application-view=['<Super>a', 'XF86LaunchB']
+EOF
+        ;;
+esac
+
 dconf update

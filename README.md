@@ -25,6 +25,7 @@ This began as a playground for bootc using the excellent [Universal Blue image-t
 
 ## Optional items
 
+- On both Intel MacBooks, F3 opens the GNOME overview and F4 opens the app grid without Fn, even without Toshy.
 - macOS style keyboard remapping provided by [Toshy](https://github.com/RedBearAK/Toshy)
 - Optional macOS inspired desktop and Firefox styling, downloaded through Silverletter Setup. The login screen uses stock GDM with the Silverletter logo.
 - Setup app that enables these options and can restore the default GNOME Flatpak apps from [Flathub](https://flathub.org/) or replace existing apps with their Flathub counterparts.

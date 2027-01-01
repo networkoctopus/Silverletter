@@ -1,6 +1,22 @@
 --- a/setup_toshy.py
 +++ b/setup_toshy.py
-@@ -10068,13 +10068,8 @@
+@@ -8936,6 +8936,13 @@
+     if env_ctx.DE_MAJ_VER not in pre_GNOME_45_vers:
+-        # It's unset, so we define the shortcut we want to set: Shift+Ctrl+Space
+-        overview_binding = "['<Shift><Control>space']"
++        # Keep Silverletter's F3 binding and any user shortcuts after Toshy's
++        # shortcut, which Spotlight input reads from the first position.
++        import ast
++        current = subprocess.check_output(
++            ['gsettings', 'get', 'org.gnome.shell.keybindings', 'toggle-overview'],
++            text=True).strip()
++        shortcuts = ast.literal_eval(current.removeprefix('@as '))
++        primary = '<Shift><Control>space'
++        overview_binding = repr([primary] + [key for key in shortcuts if key != primary])
+         cmd_lst = ['gsettings', 'set', 'org.gnome.shell.keybindings',
+                     'toggle-overview', overview_binding]
+         try:
+@@ -10068,13 +10075,8 @@
      # Steps that need elevation come last, so a failed elevation cannot stop the steps above.
      # One elevation serves all of them.
 -    polo_folders_to_remove = polo_helper.polo_ask_remove_helper_folders()
